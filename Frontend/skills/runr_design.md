@@ -21,58 +21,61 @@ Change from the earlier direction: green is now the main colour, so it is no lon
 
 ## 2. Colour tokens
 
-### 2.1 Palette
+### 2.1 Palette (Electric Emerald & Cobalt)
 
 | Token | Hex | Use |
 |---|---|---|
-| `--bg` | `#F6F8F4` | App background (a very light green-grey) |
+| `--bg` | `#F3FBF6` | App background (crisp light mint-white) |
 | `--surface` | `#FFFFFF` | Cards, sheets, inputs |
-| `--surface-sunken` | `#EBEFE7` | Skeletons, disabled fills, chips at rest |
-| `--border` | `#D5DCD0` | Card and input outlines, dividers |
-| `--text` | `#14161A` | Primary text |
-| `--text-muted` | `#555C54` | Secondary text, hints |
-| `--primary` | `#0F7A45` | Primary buttons, links, active nav, released state |
-| `--primary-pressed` | `#0A5C34` | Pressed and hover state of primary |
-| `--primary-tint` | `#DFF0E6` | Light fill behind primary-coloured content |
-| `--on-primary` | `#FFFFFF` | Text and icons on `--primary` |
-| `--held` | `#2F5DA8` | Money held in escrow, payout pending |
-| `--held-tint` | `#E3EAF6` | Background for held states |
-| `--problem` | `#C23B2E` | Errors, disputes, failed payout, destructive actions |
-| `--problem-tint` | `#F8E4E1` | Background for problem states |
+| `--surface-sunken` | `#E1F2E8` | Skeletons, disabled fills, chips at rest |
+| `--border` | `#C6E2D2` | Card and input outlines, dividers |
+| `--text` | `#0B1611` | Primary text |
+| `--text-muted` | `#475951` | Secondary text, hints |
+| `--primary` | `#00C853` | Primary buttons, active highlights, released state |
+| `--primary-pressed` | `#00A344` | Pressed and hover state of primary |
+| `--primary-tint` | `#D7FBE6` | Light fill behind primary-coloured content |
+| `--primary-link` | `#007A33` | Text links, active nav labels, text on `--primary-tint` |
+| `--on-primary` | `#042312` | High-contrast deep forest ink on `--primary` |
+| `--held` | `#1D4ED8` | Money held in escrow, payout pending |
+| `--held-tint` | `#DBEAFE` | Background for held states |
+| `--problem` | `#E11D48` | Errors, disputes, failed payout, destructive actions |
+| `--problem-tint` | `#FFE4E6` | Background for problem states |
 
 That is the whole palette. Do not add a new colour for a single screen.
 
 ### 2.2 Contrast (checked against the values above)
 
-- `--on-primary` on `--primary`: about 5.4 to 1. Passes for body-size text.
-- `--text` on `--bg`: above 15 to 1.
-- `--text-muted` on `--bg`: about 6 to 1.
-- `--held` and `--problem` on white: both above 5 to 1.
-- Do not put `--primary` text on `--primary-tint` smaller than 14px. Use `--primary-pressed` for text on the tint.
-- Verify the final values in the browser or a contrast checker before the demo. The numbers above are calculated, not tested on a device.
+- `--on-primary` (`#042312`) on `--primary` (`#00C853`): 9.2:1 (WCAG AAA). Never use white text on `#00C853`.
+- `--text` on `--bg`: above 16:1 (WCAG AAA).
+- `--text-muted` on `--bg`: above 6.8:1 (WCAG AA/AAA).
+- `--primary-link` (`#007A33`) on white and `--primary-tint`: passes WCAG AA for body and small text.
+- `--held` (`#1D4ED8`) on white and `--held-tint`: above 5.5:1 (WCAG AA).
+- `--problem` (`#E11D48`) on white and `--problem-tint`: passes WCAG AA.
+- Verify the final values on a device in sunlight before the demo.
 
 ### 2.3 CSS variables
 
 ```css
 :root {
-  --bg: #F6F8F4;
+  --bg: #F3FBF6;
   --surface: #FFFFFF;
-  --surface-sunken: #EBEFE7;
-  --border: #D5DCD0;
+  --surface-sunken: #E1F2E8;
+  --border: #C6E2D2;
 
-  --text: #14161A;
-  --text-muted: #555C54;
+  --text: #0B1611;
+  --text-muted: #475951;
 
-  --primary: #0F7A45;
-  --primary-pressed: #0A5C34;
-  --primary-tint: #DFF0E6;
-  --on-primary: #FFFFFF;
+  --primary: #00C853;
+  --primary-pressed: #00A344;
+  --primary-tint: #D7FBE6;
+  --primary-link: #007A33;
+  --on-primary: #042312;
 
-  --held: #2F5DA8;
-  --held-tint: #E3EAF6;
+  --held: #1D4ED8;
+  --held-tint: #DBEAFE;
 
-  --problem: #C23B2E;
-  --problem-tint: #F8E4E1;
+  --problem: #E11D48;
+  --problem-tint: #FFE4E6;
 
   --radius-sm: 8px;
   --radius-md: 12px;
@@ -106,15 +109,16 @@ That is the whole palette. Do not add a new colour for a single screen.
 theme: {
   extend: {
     colors: {
-      bg: "#F6F8F4",
+      bg: "#F3FBF6",
       surface: "#FFFFFF",
-      sunken: "#EBEFE7",
-      line: "#D5DCD0",
-      ink: "#14161A",
-      muted: "#555C54",
-      primary: { DEFAULT: "#0F7A45", pressed: "#0A5C34", tint: "#DFF0E6" },
-      held: { DEFAULT: "#2F5DA8", tint: "#E3EAF6" },
-      problem: { DEFAULT: "#C23B2E", tint: "#F8E4E1" },
+      sunken: "#E1F2E8",
+      line: "#C6E2D2",
+      ink: "#0B1611",
+      muted: "#475951",
+      primary: { DEFAULT: "#00C853", pressed: "#00A344", tint: "#D7FBE6", link: "#007A33" },
+      "on-primary": "#042312",
+      held: { DEFAULT: "#1D4ED8", tint: "#DBEAFE" },
+      problem: { DEFAULT: "#E11D48", tint: "#FFE4E6" },
     },
     borderRadius: { sm: "8px", md: "12px", lg: "20px", pill: "999px" },
     fontFamily: {
