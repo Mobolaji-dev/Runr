@@ -83,7 +83,19 @@ That is the whole palette. Do not add a new colour for a single screen.
   --space-5: 20px; --space-6: 24px; --space-8: 32px; --space-10: 40px;
 
   --tap-min: 48px;
+
   --font: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-body: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-numbers: "Manrope", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-bricolage: "Bricolage Grotesque", system-ui, sans-serif;
+  --font-satoshi: "Satoshi", system-ui, sans-serif;
+  --font-inter: "Inter", system-ui, sans-serif;
+  --font-manrope: "Manrope", system-ui, sans-serif;
+  --font-poppins: "Poppins", system-ui, sans-serif;
+  --font-montserrat: "Montserrat", system-ui, sans-serif;
+  --font-geist: "Geist", system-ui, sans-serif;
+  --font-dm-sans: "DM Sans", system-ui, sans-serif;
+  --font-dm-mono: "DM Mono", ui-monospace, Consolas, monospace;
 }
 ```
 
@@ -104,8 +116,22 @@ theme: {
       held: { DEFAULT: "#2F5DA8", tint: "#E3EAF6" },
       problem: { DEFAULT: "#C23B2E", tint: "#F8E4E1" },
     },
-    borderRadius: { sm: "8px", md: "12px", lg: "20px" },
-    fontFamily: { sans: ["Plus Jakarta Sans", "system-ui", "sans-serif"] },
+    borderRadius: { sm: "8px", md: "12px", lg: "20px", pill: "999px" },
+    fontFamily: {
+      sans: ["Inter", "system-ui", "sans-serif"],
+      body: ["Inter", "system-ui", "sans-serif"],
+      numbers: ["Manrope", "system-ui", "sans-serif"],
+      jakarta: ["Plus Jakarta Sans", "system-ui", "sans-serif"],
+      manrope: ["Manrope", "system-ui", "sans-serif"],
+      bricolage: ["Bricolage Grotesque", "system-ui", "sans-serif"],
+      satoshi: ["Satoshi", "system-ui", "sans-serif"],
+      inter: ["Inter", "system-ui", "sans-serif"],
+      poppins: ["Poppins", "system-ui", "sans-serif"],
+      montserrat: ["Montserrat", "system-ui", "sans-serif"],
+      geist: ["Geist", "system-ui", "sans-serif"],
+      "dm-sans": ["DM Sans", "system-ui", "sans-serif"],
+      "dm-mono": ["DM Mono", "ui-monospace", "Consolas", "monospace"],
+    },
   },
 }
 ```
@@ -114,11 +140,11 @@ theme: {
 
 ## 3. Typography
 
-One family, two weights.
-
-- **Font:** Plus Jakarta Sans. Friendly and geometric, and it has tabular figures for aligned amounts.
-- **Weights:** 500 (regular text) and 700 (headings, amounts, buttons). No other weights.
-- **Fallback:** the system font stack in `--font`.
+- **Body text:** `Inter` (`--font-body` / `font-body`).
+- **Numbers & amounts:** `Manrope` (`--font-numbers` / `font-numbers`) with `font-variant-numeric: tabular-nums` so naira amounts and counters line up in lists.
+- **Additional font tokens available:** `Plus Jakarta Sans` (`--font` / `font-jakarta`), `Bricolage Grotesque` (`--font-bricolage` / `font-bricolage`), `Satoshi` (`--font-satoshi` / `font-satoshi`), `Poppins` (`--font-poppins` / `font-poppins`), `Montserrat` (`--font-montserrat` / `font-montserrat`), `Geist` (`--font-geist` / `font-geist`), `DM Sans` (`--font-dm-sans` / `font-dm-sans`), and `DM Mono` (`--font-dm-mono` / `font-dm-mono`).
+- **Weights:** 500 (regular text) and 700 (headings, amounts, buttons).
+- **Fallback:** the system font stack in `--font-body`.
 - **Before you commit:** type `₦2,000` in the font and check the naira sign renders in the font itself and not a fallback glyph. If it falls back, swap to DM Sans or Figtree and re-check.
 - **Demo-day tip:** self-host the font files (or bundle them) instead of loading from Google Fonts. Venue wifi is unreliable.
 
