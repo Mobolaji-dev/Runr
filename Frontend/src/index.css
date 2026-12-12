@@ -2,26 +2,27 @@
 
 :root {
   /* Surfaces & borders */
-  --bg: #F6F8F4;
+  --bg: #F3FBF6;
   --surface: #FFFFFF;
-  --surface-sunken: #EBEFE7;
-  --border: #D5DCD0;
+  --surface-sunken: #E1F2E8;
+  --border: #C6E2D2;
 
   /* Text */
-  --text: #14161A;
-  --text-muted: #555C54;
+  --text: #0B1611;
+  --text-muted: #475951;
 
-  /* Brand & released state */
-  --primary: #0F7A45;
-  --primary-pressed: #0A5C34;
-  --primary-tint: #DFF0E6;
-  --on-primary: #FFFFFF;
+  /* Brand & released state (Electric Emerald) */
+  --primary: #00C853;
+  --primary-pressed: #00A344;
+  --primary-tint: #D7FBE6;
+  --primary-link: #007A33;
+  --on-primary: #042312;
 
   /* Money states */
-  --held: #2F5DA8;
-  --held-tint: #E3EAF6;
-  --problem: #C23B2E;
-  --problem-tint: #F8E4E1;
+  --held: #1D4ED8;
+  --held-tint: #DBEAFE;
+  --problem: #E11D48;
+  --problem-tint: #FFE4E6;
 
   /* Radii */
   --radius-sm: 8px;
@@ -58,24 +59,25 @@
 }
 
 @theme {
-  /* Runr colours */
-  --color-bg: #F6F8F4;
+  /* Runr colours (Electric Emerald & Cobalt) */
+  --color-bg: #F3FBF6;
   --color-surface: #FFFFFF;
-  --color-sunken: #EBEFE7;
-  --color-line: #D5DCD0;
-  --color-ink: #14161A;
-  --color-muted: #555C54;
+  --color-sunken: #E1F2E8;
+  --color-line: #C6E2D2;
+  --color-ink: #0B1611;
+  --color-muted: #475951;
 
-  --color-primary: #0F7A45;
-  --color-primary-pressed: #0A5C34;
-  --color-primary-tint: #DFF0E6;
-  --color-on-primary: #FFFFFF;
+  --color-primary: #00C853;
+  --color-primary-pressed: #00A344;
+  --color-primary-tint: #D7FBE6;
+  --color-primary-link: #007A33;
+  --color-on-primary: #042312;
 
-  --color-held: #2F5DA8;
-  --color-held-tint: #E3EAF6;
+  --color-held: #1D4ED8;
+  --color-held-tint: #DBEAFE;
 
-  --color-problem: #C23B2E;
-  --color-problem-tint: #F8E4E1;
+  --color-problem: #E11D48;
+  --color-problem-tint: #FFE4E6;
 
   /* Runr radii */
   --radius-sm: 8px;
