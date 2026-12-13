@@ -18,6 +18,8 @@ export const ROUTES = {
   PAYOUT_ACCOUNT: '/payout-account',
   LOGIN: '/login',
   DEV_COMPONENTS: '/dev/components',
+  GUEST_PREVIEW: '/guest-preview',
+  GUEST_PROFILE: '/guest-profile',
 }
 
 /**
@@ -48,4 +50,16 @@ export function myErrandsPath(role) {
   }
 
   return ROUTES.MY_ERRANDS
+}
+
+export function errandOffersPath(id) {
+  return `${errandDetailPath(id)}/offers`
+}
+
+export function runnerAssignedPath(id, runner = 'amara') {
+  return `${errandDetailPath(id)}/assigned?runner=${encodeURIComponent(runner)}`
+}
+
+export function counterofferPath(id) {
+  return `${errandDetailPath(id)}/counteroffer`
 }

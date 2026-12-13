@@ -22,6 +22,9 @@ function HomePage() {
   const [isLoading, setIsLoading] = useState(true)
   const [hasError, setHasError] = useState(false)
   const [attempt, setAttempt] = useState(0)
+  const [previewMode] = useState(() => {
+    try { return window.localStorage.getItem('runr_preview_mode') || '' } catch { return '' }
+  })
 
   const loadDashboard = useCallback(async () => {
     setIsLoading(true)
@@ -58,12 +61,12 @@ function HomePage() {
               <VerifiedBadge />
               <span aria-hidden="true" className="text-muted">·</span>
               <span className="text-body font-bold text-muted">
-                {data.user.current_mode === 'RUNNING' ? 'Running' : 'Requesting'}
+                {(previewMode || data.user.current_mode) === 'RUNNING' ? 'Running' : 'Requesting'}
               </span>
             </div>
           )}
         </div>
-        <Avatar name={name} size="lg" alt={`Profile for ${firstName}`} className="relative z-10 h-16 w-16" />
+        <Link to={ROUTES.PROFILE} aria-label={`Open profile for ${firstName}`} className="relative z-10 rounded-pill focus-visible:outline-2 focus-visible:outline-primary-link"><Avatar name={name} size="lg" alt="" className="h-16 w-16" /></Link>
         <div aria-hidden="true" className="pointer-events-none absolute -right-10 -top-14 h-48 w-48 rounded-full border-4 border-primary-tint" />
       </header>
 
@@ -110,7 +113,7 @@ function HomePage() {
 
             <div className="mt-3 flex items-center gap-3 rounded-md bg-primary-tint px-4 py-3 text-body text-muted">
               <Icon icon={Bell} className="shrink-0 text-primary-link" />
-              <p>When you post, we alert verified runners closest to your pickup.</p>
+              <p>{(previewMode || data?.user?.current_mode) === 'RUNNING' ? 'We’ll alert you when a new errand has a pickup near you.' : 'When you post, we alert verified runners closest to your pickup.'}</p>
             </div>
           </section>
 
@@ -157,7 +160,11 @@ function HomePage() {
             )}
           </section>
 
-          {!isLoading && data.attention.length > 0 && (
+          {(previewMode || data?.user?.current_mode) === 'RUNNING' && (
+            <p className="rounded-lg bg-tint-green p-4 text-body text-muted"><strong className="block text-heading text-on-primary-surface">Posting is off in Running mode</strong>Switch to Requesting in your profile to post an errand.</p>
+          )}
+
+          {!isLoading && (previewMode || data?.user?.current_mode) !== 'RUNNING' && data.attention.length > 0 && (
             <section aria-label="Errands that need your attention" className="space-y-3">
               {data.attention.map((item) => {
                 const actionText = item.action === 'CONFIRM'

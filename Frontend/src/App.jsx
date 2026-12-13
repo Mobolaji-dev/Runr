@@ -2,17 +2,26 @@ import { Suspense, lazy } from 'react'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import RequireAuth from './components/auth/RequireAuth.jsx'
 import SignupFlowProvider from './components/onboarding/SignupFlowProvider.jsx'
-import AppLayout from './components/ui/AppLayout.jsx'
-import Button from './components/ui/Button.jsx'
 import Skeleton from './components/ui/Skeleton.jsx'
 import ToastProvider from './components/ui/ToastProvider.jsx'
 import { ROUTES } from './routes.js'
-import { clearToken } from './utils/authToken.js'
 
 const IntroPage = lazy(() => import('./pages/IntroPage.jsx'))
 const LoginPage = lazy(() => import('./pages/LoginPage.jsx'))
 const WelcomePage = lazy(() => import('./pages/WelcomePage.jsx'))
 const HomePage = lazy(() => import('./pages/HomePage.jsx'))
+const BrowsePage = lazy(() => import('./pages/BrowsePage.jsx'))
+const GuestPreviewPage = lazy(() => import('./pages/GuestPreviewPage.jsx'))
+const ProfilePage = lazy(() => import('./pages/ProfilePage.jsx'))
+const MyErrandsPage = lazy(() => import('./pages/MyErrandsPage.jsx'))
+const PostErrandPage = lazy(() => import('./pages/PostErrandPage.jsx'))
+const ErrandDetailPage = lazy(() => import('./pages/ErrandDetailPage.jsx'))
+const ErrandOffersPage = lazy(() => import('./pages/ErrandOffersPage.jsx'))
+const CounterofferPage = lazy(() => import('./pages/CounterofferPage.jsx'))
+const ConfirmCounterofferPage = lazy(() => import('./pages/ConfirmCounterofferPage.jsx'))
+const CounterofferSentPage = lazy(() => import('./pages/CounterofferSentPage.jsx'))
+const AcceptanceSentPage = lazy(() => import('./pages/AcceptanceSentPage.jsx'))
+const RunnerAssignedPage = lazy(() => import('./pages/RunnerAssignedPage.jsx'))
 const SignupEmailPage = lazy(() => import('./pages/signup/SignupEmailPage.jsx'))
 const SignupPasswordPage = lazy(() => import('./pages/signup/SignupPasswordPage.jsx'))
 const SignupNamePage = lazy(() => import('./pages/signup/SignupNamePage.jsx'))
@@ -21,35 +30,6 @@ const SignupPhonePage = lazy(() => import('./pages/signup/SignupPhonePage.jsx'))
 const ComponentGalleryPage = import.meta.env.DEV
   ? lazy(() => import('./pages/ComponentGalleryPage.jsx'))
   : null
-
-function RoutePlaceholder({ title }) {
-  return (
-    <AppLayout>
-      <div className="space-y-4">
-        <h1 className="text-title text-ink">{title}</h1>
-        <p className="text-body text-muted">
-          This route will be built in the next stage.
-        </p>
-        {import.meta.env.DEV && (
-          <div className="space-y-3">
-            <Button variant="secondary" to={ROUTES.DEV_COMPONENTS}>
-              Open component gallery
-            </Button>
-            <Button
-              variant="text"
-              onClick={() => {
-                clearToken()
-                window.location.assign(ROUTES.INTRO)
-              }}
-            >
-              Sign out (dev)
-            </Button>
-          </div>
-        )}
-      </div>
-    </AppLayout>
-  )
-}
 
 function RouteFallback() {
   return (
@@ -76,6 +56,17 @@ function App() {
               <Route path={ROUTES.SIGNUP_NAME} element={<SignupNamePage />} />
               <Route path={ROUTES.SIGNUP_PHONE} element={<SignupPhonePage />} />
               <Route path={ROUTES.WELCOME} element={<WelcomePage />} />
+              <Route path={ROUTES.GUEST_PREVIEW} element={<GuestPreviewPage />} />
+              <Route path={ROUTES.GUEST_PROFILE} element={<ProfilePage />} />
+              <Route path={ROUTES.BROWSE} element={<BrowsePage />} />
+              <Route path={ROUTES.PROFILE} element={<ProfilePage />} />
+              <Route path="/errands/:id" element={<ErrandDetailPage />} />
+              <Route path="/errands/:id/offers" element={<ErrandOffersPage />} />
+              <Route path="/errands/:id/assigned" element={<RunnerAssignedPage />} />
+              <Route path="/errands/:id/counteroffer" element={<CounterofferPage />} />
+              <Route path="/errands/:id/confirm-counteroffer" element={<ConfirmCounterofferPage />} />
+              <Route path="/errands/:id/counteroffer-sent" element={<CounterofferSentPage />} />
+              <Route path="/errands/:id/accepted" element={<AcceptanceSentPage />} />
 
               <Route
                 path={ROUTES.HOME}
@@ -89,15 +80,7 @@ function App() {
                 path={ROUTES.POST_ERRAND}
                 element={
                   <RequireAuth>
-                    <RoutePlaceholder title="Post an errand" />
-                  </RequireAuth>
-                }
-              />
-              <Route
-                path={ROUTES.BROWSE}
-                element={
-                  <RequireAuth>
-                    <RoutePlaceholder title="Browse errands" />
+                    <PostErrandPage />
                   </RequireAuth>
                 }
               />
@@ -105,15 +88,7 @@ function App() {
                 path={ROUTES.MY_ERRANDS}
                 element={
                   <RequireAuth>
-                    <RoutePlaceholder title="My errands" />
-                  </RequireAuth>
-                }
-              />
-              <Route
-                path={ROUTES.PROFILE}
-                element={
-                  <RequireAuth>
-                    <RoutePlaceholder title="Profile" />
+                    <MyErrandsPage />
                   </RequireAuth>
                 }
               />
