@@ -1,0 +1,234 @@
+import { useId, useState } from 'react'
+import { AlertCircle, Eye, EyeOff } from 'lucide-react'
+import Icon from './Icon.jsx'
+
+/**
+ * Formats a numeric string with thousands commas while preserving an optional decimal point
+ * and up to two kobo decimal places during typing.
+ */
+function formatAmountDisplay(rawText) {
+  const cleaned = String(rawText ?? '').replace(/[^\d.]/g, '')
+  if (!cleaned) {
+    return ''
+  }
+
+  const firstDotIndex = cleaned.indexOf('.')
+  let integerPart = cleaned
+  let decimalPart = null
+
+  if (firstDotIndex !== -1) {
+    integerPart = cleaned.slice(0, firstDotIndex)
+    decimalPart = cleaned.slice(firstDotIndex + 1).replace(/\./g, '').slice(0, 2)
+  }
+
+  const normalizedInt = integerPart.replace(/^0+(?=\d)/, '') || (integerPart ? '0' : '0')
+  const formattedInt = Number(normalizedInt).toLocaleString('en-NG')
+
+  if (decimalPart !== null) {
+    return `${formattedInt}.${decimalPart}`
+  }
+
+  return formattedInt
+}
+
+/**
+ * Parses a formatted Naira input string into an integer kobo value (or null if empty).
+ */
+function parseDisplayToKobo(displayText) {
+  const stripped = String(displayText ?? '').replace(/,/g, '').trim()
+  if (!stripped || stripped === '.') {
+    return null
+  }
+
+  const parsed = Number(stripped)
+  if (!Number.isFinite(parsed)) {
+    return null
+  }
+
+  return Math.round(parsed * 100)
+}
+
+/**
+ * Converts an integer kobo value into an editable Naira string with commas.
+ */
+function koboToDisplay(kobo) {
+  if (typeof kobo !== 'number' || !Number.isFinite(kobo)) {
+    return ''
+  }
+
+  const whole = Math.floor(Math.abs(kobo) / 100)
+  const remainder = Math.abs(kobo) % 100
+  const formattedWhole = whole.toLocaleString('en-NG')
+
+  if (remainder === 0) {
+    return formattedWhole
+  }
+
+  return `${formattedWhole}.${String(remainder).padStart(2, '0')}`
+}
+
+/**
+ * Shared accessible form input supporting text, password, phone (+234), and amount (₦) types.
+ *
+ * Amount contract:
+ * When `type="amount"`, `value` (when controlled) is an integer in kobo (or null/""),
+ * and `onChange(koboOrNull, formattedDisplay)` emits the integer kobo amount as its first argument.
+ */
+function Input({
+  id,
+  label,
+  type = 'text',
+  hint,
+  error,
+  value,
+  defaultValue,
+  onChange,
+  disabled = false,
+  className = '',
+  ...rest
+}) {
+  const generatedId = useId()
+  const inputId = id || generatedId
+  const hintId = `${inputId}-hint`
+  const errorId = `${inputId}-error`
+
+  const [isPasswordVisible, setIsPasswordVisible] = useState(false)
+  const [amountDraft, setAmountDraft] = useState(() => {
+    if (type !== 'amount') {
+      return ''
+    }
+    if (typeof value === 'number') {
+      return koboToDisplay(value)
+    }
+    if (typeof defaultValue === 'number') {
+      return koboToDisplay(defaultValue)
+    }
+    return ''
+  })
+
+  const describedByIds = []
+  if (hint) {
+    describedByIds.push(hintId)
+  }
+  if (error) {
+    describedByIds.push(errorId)
+  }
+  const ariaDescribedBy = describedByIds.length > 0 ? describedByIds.join(' ') : undefined
+
+  let resolvedInputType = type
+  if (type === 'password') {
+    resolvedInputType = isPasswordVisible ? 'text' : 'password'
+  } else if (type === 'phone') {
+    resolvedInputType = 'tel'
+  } else if (type === 'amount') {
+    resolvedInputType = 'text'
+  }
+
+  // Keep controlled kobo value in sync while preserving trailing decimal points during active edits.
+  let displayedAmount = amountDraft
+  if (type === 'amount' && value !== undefined) {
+    if (value === null || value === '') {
+      displayedAmount = ''
+    } else if (typeof value === 'number' && parseDisplayToKobo(amountDraft) !== value) {
+      displayedAmount = koboToDisplay(value)
+    }
+  }
+
+  function handleAmountChange(event) {
+    const formatted = formatAmountDisplay(event.target.value)
+    setAmountDraft(formatted)
+    if (onChange) {
+      onChange(parseDisplayToKobo(formatted), formatted)
+    }
+  }
+
+  const hasError = Boolean(error)
+  const borderClass = hasError ? 'border-problem' : 'border-line'
+  const backgroundClass = disabled ? 'bg-sunken text-muted cursor-not-allowed' : 'bg-surface text-ink'
+
+  const inputProps =
+    type === 'amount'
+      ? {
+          value: displayedAmount,
+          onChange: handleAmountChange,
+          inputMode: 'decimal',
+        }
+      : {
+          value,
+          defaultValue,
+          onChange,
+          inputMode: type === 'phone' ? 'tel' : rest.inputMode,
+        }
+
+  return (
+    <div className={`w-full ${className}`.trim()}>
+      {label && (
+        <label htmlFor={inputId} className="mb-1.5 block text-small font-bold text-ink">
+          {label}
+        </label>
+      )}
+
+      <div
+        className={`flex min-h-tap w-full items-center rounded-sm border ${borderClass} ${backgroundClass} transition-colors duration-150 ease-out`}
+      >
+        {type === 'phone' && (
+          <span
+            className="select-none border-r border-line px-3 text-body font-medium text-muted"
+            aria-hidden="true"
+          >
+            +234
+          </span>
+        )}
+
+        {type === 'amount' && (
+          <span
+            className="font-numbers select-none border-r border-line px-3 text-body font-bold text-ink"
+            aria-hidden="true"
+          >
+            ₦
+          </span>
+        )}
+
+        <input
+          id={inputId}
+          type={resolvedInputType}
+          disabled={disabled}
+          aria-invalid={hasError || undefined}
+          aria-describedby={ariaDescribedBy}
+          className={`min-h-tap w-full min-w-0 flex-1 bg-transparent px-3 text-body text-ink placeholder:text-muted focus:outline-none ${
+            type === 'amount' ? 'font-numbers font-bold' : ''
+          }`.trim()}
+          {...rest}
+          {...inputProps}
+        />
+
+        {type === 'password' && (
+          <button
+            type="button"
+            disabled={disabled}
+            onClick={() => setIsPasswordVisible((visible) => !visible)}
+            aria-label={isPasswordVisible ? 'Hide password' : 'Show password'}
+            className="inline-flex min-h-tap min-w-tap items-center justify-center rounded-r-sm text-muted hover:text-ink"
+          >
+            <Icon icon={isPasswordVisible ? EyeOff : Eye} />
+          </button>
+        )}
+      </div>
+
+      {hint && (
+        <p id={hintId} className="mt-1.5 text-small text-muted">
+          {hint}
+        </p>
+      )}
+
+      {hasError && (
+        <p id={errorId} className="mt-1.5 flex items-start gap-1.5 text-small text-problem">
+          <Icon icon={AlertCircle} className="mt-0.5 text-problem" />
+          <span>{error}</span>
+        </p>
+      )}
+    </div>
+  )
+}
+
+export default Input

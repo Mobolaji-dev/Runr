@@ -44,6 +44,7 @@
   --tap-min: 48px;
   --nav-height: 64px;
   --container-max: 480px;
+  --border-accent-width: 1.5px;
 
   /* Elevation & overlays */
   --shadow-chrome: 0 -2px 12px rgba(20, 22, 26, 0.08);
@@ -198,6 +199,10 @@
   font-size: var(--text-caption);
   line-height: var(--leading-caption);
   font-weight: 500;
+}
+
+.border-accent {
+  border-width: var(--border-accent-width);
 }
 
 @keyframes runr-shimmer {
