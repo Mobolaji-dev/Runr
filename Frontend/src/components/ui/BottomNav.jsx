@@ -1,39 +1,42 @@
-import { Home, List, Search, User } from 'lucide-react'
+import { House, List, Plus, Search } from 'lucide-react'
 import { NavLink } from 'react-router-dom'
 import { ROUTES } from '../../routes.js'
 import Icon from './Icon.jsx'
 
 const NAV_ITEMS = [
-  { label: 'Home', to: ROUTES.HOME, icon: Home, end: true },
+  { label: 'Market', to: ROUTES.HOME, icon: House, end: true },
   { label: 'Browse', to: ROUTES.BROWSE, icon: Search, end: false },
+  { label: 'Post', to: ROUTES.POST_ERRAND, icon: Plus, end: false, raised: true },
   { label: 'My errands', to: ROUTES.MY_ERRANDS, icon: List, end: false },
-  { label: 'Profile', to: ROUTES.PROFILE, icon: User, end: false },
 ]
 
 /**
- * Fixed 64px bottom navigation bar with 4 primary destinations.
+ * Floating bottom navigation bar with 4 primary destinations.
  * Uses NavLink so the active route automatically receives aria-current="page".
  */
 function BottomNav() {
   return (
     <nav
       aria-label="Main"
-      className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] shadow-chrome"
+      className="fixed inset-x-0 bottom-0 z-30 px-4 pb-[calc(16px+env(safe-area-inset-bottom))]"
     >
-      <ul className="mx-auto grid h-nav w-full max-w-app grid-cols-4">
+      <ul className="mx-auto grid min-h-[76px] w-full max-w-app grid-cols-4 items-center rounded-[32px] bg-on-primary px-3 text-on-inverse shadow-chrome">
         {NAV_ITEMS.map((item) => (
           <li key={item.to} className="flex">
             <NavLink
               to={item.to}
               end={item.end}
-              className={({ isActive }) =>
-                // Known design fix #2: active item uses --primary-link instead of --primary for contrast
-                `flex min-h-tap w-full flex-col items-center justify-center gap-1 px-1 text-caption transition-colors duration-150 ease-out ${
-                  isActive ? 'font-bold text-primary-link' : 'text-muted hover:text-ink'
-                }`
-              }
+              className={({ isActive }) => {
+                const base = 'flex min-h-tap w-full flex-col items-center justify-center gap-1 rounded-[24px] px-1 text-caption transition-colors duration-150 ease-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-bright'
+                if (item.raised) {
+                  return `${base} font-bold text-on-primary`
+                }
+                return `${base} ${isActive ? 'font-bold text-primary-bright' : 'text-on-inverse-muted hover:text-on-inverse'}`
+              }}
             >
-              <Icon icon={item.icon} />
+              <span className={item.raised ? 'flex h-12 w-12 items-center justify-center rounded-[20px] bg-primary text-on-primary' : ''}>
+                <Icon icon={item.icon} />
+              </span>
               <span className="truncate">{item.label}</span>
             </NavLink>
           </li>

@@ -12,6 +12,7 @@ import { clearToken } from './utils/authToken.js'
 const IntroPage = lazy(() => import('./pages/IntroPage.jsx'))
 const LoginPage = lazy(() => import('./pages/LoginPage.jsx'))
 const WelcomePage = lazy(() => import('./pages/WelcomePage.jsx'))
+const HomePage = lazy(() => import('./pages/HomePage.jsx'))
 const SignupEmailPage = lazy(() => import('./pages/signup/SignupEmailPage.jsx'))
 const SignupPasswordPage = lazy(() => import('./pages/signup/SignupPasswordPage.jsx'))
 const SignupNamePage = lazy(() => import('./pages/signup/SignupNamePage.jsx'))
@@ -80,7 +81,15 @@ function App() {
                 path={ROUTES.HOME}
                 element={
                   <RequireAuth>
-                    <RoutePlaceholder title="Runr" />
+                    <HomePage />
+                  </RequireAuth>
+                }
+              />
+              <Route
+                path={ROUTES.POST_ERRAND}
+                element={
+                  <RequireAuth>
+                    <RoutePlaceholder title="Post an errand" />
                   </RequireAuth>
                 }
               />

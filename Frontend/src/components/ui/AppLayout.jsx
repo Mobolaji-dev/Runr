@@ -7,7 +7,7 @@ import BottomNav from './BottomNav.jsx'
 function AppLayout({ children, hideNav = false, className = '' }) {
   const bottomSpacingClass = hideNav
     ? 'pb-6'
-    : 'pb-[calc(var(--nav-height)+var(--space-6)+env(safe-area-inset-bottom))]'
+    : 'pb-[calc(96px+env(safe-area-inset-bottom))]'
 
   return (
     <div className="min-h-screen bg-bg text-ink">
