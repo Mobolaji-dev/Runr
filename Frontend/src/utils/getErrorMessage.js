@@ -19,6 +19,7 @@ export const ERROR_MESSAGES = {
   INVALID_CREDENTIALS: 'Email or password is incorrect',
   EMAIL_TAKEN: 'This email already has an account.',
   PHONE_TAKEN: 'This phone number already has an account.',
+  TOKEN_EXPIRED: 'Your session expired. Please log in again.',
   NETWORK_ERROR: 'No connection. Check your network and try again.',
   SERVER_ERROR: 'Something went wrong on our side. Try again.',
 }

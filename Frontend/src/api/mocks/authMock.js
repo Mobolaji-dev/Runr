@@ -1,76 +1,26 @@
+import { applyForcedMockDelayAndErrors } from './forcedState.js'
+import {
+  getMockUsers,
+  hashMockPassword,
+  saveMockUsers,
+  setMockSession,
+  verifyMockUserPassword,
+} from './mockStore.js'
+import { normalizeNigerianPhone } from '../../utils/normalizeNigerianPhone.js'
+import { validateEmail } from '../../utils/validateEmail.js'
+import { validateFullName } from '../../utils/validateFullName.js'
+import { validatePassword } from '../../utils/validatePassword.js'
+
 /**
- * Mock auth & prefetch responses enabled via VITE_USE_MOCK_API.
- * In development, mocks are active unless VITE_USE_MOCK_API is explicitly "false".
- * In production builds, mocks are only active if VITE_USE_MOCK_API === "true".
- *
- * Dev-only forced error modes for testing:
- * - Add `?mockError=offline` or `?mockError=server` to the URL, OR
- * - Call `setMockAuthErrorMode('offline' | 'serverError' | null)` / set `window.__RUNR_MOCK_AUTH_MODE__`.
+ * MOCK ONLY - DO NOT SHIP TO PRODUCTION.
+ * Simulates POST /auth/signup and POST /auth/login against mockStore.js.
  */
-export function isMockApiEnabled() {
-  if (import.meta.env.VITE_USE_MOCK_API === 'true') {
-    return true
-  }
-  if (import.meta.env.VITE_USE_MOCK_API === 'false') {
-    return false
-  }
-  return Boolean(import.meta.env.DEV)
-}
-
-function getForcedErrorMode() {
-  if (!import.meta.env.DEV || typeof window === 'undefined') {
-    return null
-  }
-
-  const queryMode = new URLSearchParams(window.location.search).get('mockError')
-  if (queryMode === 'offline') {
-    return 'offline'
-  }
-  if (queryMode === 'server' || queryMode === 'serverError') {
-    return 'serverError'
-  }
-
-  if (window.__RUNR_MOCK_AUTH_MODE__ === 'offline' || window.__RUNR_MOCK_AUTH_MODE__ === 'serverError') {
-    return window.__RUNR_MOCK_AUTH_MODE__
-  }
-
-  return null
-}
-
-export function setMockAuthErrorMode(mode) {
-  if (import.meta.env.DEV && typeof window !== 'undefined') {
-    window.__RUNR_MOCK_AUTH_MODE__ = mode || null
-  }
-}
-
-function delay(ms) {
-  return new Promise((resolve) => window.setTimeout(resolve, ms))
-}
-
-function throwForcedErrorIfSet() {
-  const forcedMode = getForcedErrorMode()
-  if (forcedMode === 'offline') {
-    throw {
-      status: 0,
-      code: 'NETWORK_ERROR',
-      error: { code: 'NETWORK_ERROR' },
-    }
-  }
-  if (forcedMode === 'serverError') {
-    throw {
-      status: 500,
-      code: 'SERVER_ERROR',
-      error: { code: 'SERVER_ERROR' },
-    }
-  }
-}
-
-export async function mockSignup({ full_name, email, phone }) {
-  await delay(350)
-  throwForcedErrorIfSet()
+export async function mockSignup({ full_name, email, phone, password }) {
+  await applyForcedMockDelayAndErrors()
 
   const normalizedEmail = String(email || '').trim().toLowerCase()
   const normalizedPhone = String(phone || '').trim()
+  const trimmedName = String(full_name || '').trim()
 
   if (normalizedEmail.startsWith('limit@')) {
     throw {
@@ -81,7 +31,41 @@ export async function mockSignup({ full_name, email, phone }) {
     }
   }
 
-  if (normalizedEmail.endsWith('@taken.test')) {
+  const fields = {}
+  const emailCheck = validateEmail(normalizedEmail)
+  if (!emailCheck.isValid) {
+    fields.email = emailCheck.error
+  }
+  const nameCheck = validateFullName(trimmedName)
+  if (!nameCheck.isValid) {
+    fields.full_name = nameCheck.error
+  }
+  const phoneCheck = normalizeNigerianPhone(normalizedPhone)
+  if (!phoneCheck.isValid) {
+    fields.phone = phoneCheck.error
+  }
+  if (typeof password === 'string') {
+    const passCheck = validatePassword(password)
+    if (!passCheck.isValid) {
+      fields.password = passCheck.error
+    }
+  }
+
+  if (Object.keys(fields).length > 0) {
+    throw {
+      status: 400,
+      code: 'VALIDATION_ERROR',
+      fields,
+      error: { code: 'VALIDATION_ERROR', fields },
+    }
+  }
+
+  const users = getMockUsers()
+
+  const emailTakenInStore = users.some(
+    (user) => String(user.email || '').toLowerCase() === normalizedEmail,
+  )
+  if (normalizedEmail.endsWith('@taken.test') || emailTakenInStore) {
     throw {
       status: 409,
       code: 'EMAIL_TAKEN',
@@ -89,7 +73,14 @@ export async function mockSignup({ full_name, email, phone }) {
     }
   }
 
-  if (normalizedPhone === '+2348000000000' || normalizedPhone === '08000000000') {
+  const phoneTakenInStore = users.some(
+    (user) => String(user.phone || '').trim() === phoneCheck.normalized,
+  )
+  if (
+    phoneCheck.normalized === '+2348000000000' ||
+    normalizedPhone === '08000000000' ||
+    phoneTakenInStore
+  ) {
     throw {
       status: 409,
       code: 'PHONE_TAKEN',
@@ -97,22 +88,28 @@ export async function mockSignup({ full_name, email, phone }) {
     }
   }
 
-  return {
-    token: 'mock-runr-session-token',
-    user: {
-      id: 'user-mock-1',
-      full_name,
-      email: normalizedEmail,
-      phone: normalizedPhone,
-      is_verified_student: true,
-      has_payout_account: false,
-    },
+  const passwordHash = await hashMockPassword(password || '')
+  const newUser = {
+    id: `user-mock-${Date.now()}`,
+    full_name: nameCheck.trimmed,
+    email: emailCheck.normalized,
+    phone: phoneCheck.normalized,
+    email_verified: true,
+    is_verified_student: false,
+    has_payout_account: false,
+    payout_account: null,
+    current_mode: 'REQUESTING',
+    created_at: new Date().toISOString(),
+    is_seeded_demo: false,
+    password_hash: passwordHash,
   }
+
+  saveMockUsers([...users, newUser])
+  return setMockSession(newUser)
 }
 
 export async function mockLogin({ email, password }) {
-  await delay(350)
-  throwForcedErrorIfSet()
+  await applyForcedMockDelayAndErrors()
 
   const normalizedEmail = String(email || '').trim().toLowerCase()
 
@@ -133,27 +130,27 @@ export async function mockLogin({ email, password }) {
     }
   }
 
-  return {
-    token: 'mock-runr-session-token',
-    user: {
-      id: 'user-mock-1',
-      full_name: 'Agba Osla',
-      email: normalizedEmail,
-      is_verified_student: true,
-      has_payout_account: true,
-    },
-  }
-}
+  const users = getMockUsers()
+  const matchedUser = users.find(
+    (user) => String(user.email || '').toLowerCase() === normalizedEmail,
+  )
 
-export async function mockFetchDashboard() {
-  await delay(400)
-  return {
-    user: {
-      id: 'user-mock-1',
-      full_name: 'Agba Osla',
-      is_verified_student: true,
-      has_payout_account: false,
-    },
-    active_errands: [],
+  if (!matchedUser) {
+    throw {
+      status: 401,
+      code: 'INVALID_CREDENTIALS',
+      error: { code: 'INVALID_CREDENTIALS' },
+    }
   }
+
+  const isPasswordValid = await verifyMockUserPassword(matchedUser, password)
+  if (!isPasswordValid) {
+    throw {
+      status: 401,
+      code: 'INVALID_CREDENTIALS',
+      error: { code: 'INVALID_CREDENTIALS' },
+    }
+  }
+
+  return setMockSession(matchedUser)
 }

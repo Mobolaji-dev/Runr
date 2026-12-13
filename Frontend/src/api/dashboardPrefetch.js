@@ -1,23 +1,8 @@
-import { apiClient } from './apiClient.js'
-import { isMockApiEnabled, mockFetchDashboard } from './mocks/authMock.js'
+import { fetchDashboard } from './dashboardApi.js'
 
 const PREFETCH_TTL_MS = 30 * 1000
 
 let cachedPrefetch = null
-
-/**
- * Fetches initial dashboard data.
- * TODO: When the Dashboard API module and `hooks/useDashboard.js` are created,
- * update this call to use the shared `fetchDashboard` endpoint function and have
- * `useDashboard.js` consume `takePrefetchedDashboard()` before falling back to its own fetch.
- */
-function fetchDashboard() {
-  if (isMockApiEnabled()) {
-    return mockFetchDashboard()
-  }
-
-  return apiClient.get('/dashboard')
-}
 
 /**
  * Starts a single dashboard prefetch and caches the promise with a timestamp.
@@ -31,7 +16,6 @@ export function startDashboardPrefetch() {
   }
 
   const promise = fetchDashboard().catch((error) => {
-    // Re-throw so consumers handle errors, while preventing unhandled rejection warnings during prefetch.
     throw error
   })
 

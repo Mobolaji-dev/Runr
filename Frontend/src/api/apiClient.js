@@ -50,10 +50,12 @@ async function request(path, { method = 'GET', body, includeAuth = true, signal 
     const apiError = payload && typeof payload.error === 'object' ? payload.error : {}
     const fallbackCode = response.status >= 500 ? 'SERVER_ERROR' : 'UNKNOWN_ERROR'
     const code = typeof apiError.code === 'string' ? apiError.code : fallbackCode
+    const requestId = response.headers ? response.headers.get('x-request-id') : null
 
     throw {
       status: response.status,
       code,
+      requestId: requestId || null,
       retry_after_seconds:
         typeof apiError.retry_after_seconds === 'number'
           ? apiError.retry_after_seconds
