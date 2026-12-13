@@ -1,0 +1,45 @@
+/**
+ * ASSUMED route constants for Runr.
+ * Keep every route path in this single file so pages and components never hard-code paths.
+ */
+export const ROUTES = {
+  HOME: '/',
+  BROWSE: '/browse',
+  MY_ERRANDS: '/my-errands',
+  POST_ERRAND: '/post-errand',
+  PROFILE: '/profile',
+  EARNINGS: '/earnings',
+  PAYOUT_ACCOUNT: '/payout-account',
+  LOGIN: '/login',
+  DEV_COMPONENTS: '/dev/components',
+}
+
+/**
+ * Returns the route path for a single errand detail screen (S06).
+ * @param {string | number} id
+ * @returns {string}
+ */
+export function errandDetailPath(id) {
+  if (id === null || id === undefined || id === '') {
+    return ROUTES.MY_ERRANDS
+  }
+  return `/errands/${id}`
+}
+
+/**
+ * Returns the My Errands route filtered by role when provided.
+ * @param {'poster' | 'runner' | 'POSTER' | 'RUNNER'} [role]
+ * @returns {string}
+ */
+export function myErrandsPath(role) {
+  if (!role) {
+    return ROUTES.MY_ERRANDS
+  }
+
+  const normalized = String(role).toLowerCase()
+  if (normalized === 'poster' || normalized === 'runner') {
+    return `${ROUTES.MY_ERRANDS}?role=${normalized}`
+  }
+
+  return ROUTES.MY_ERRANDS
+}
