@@ -1,106 +1,59 @@
-import { useEffect, useState } from 'react'
+import { useEffect } from 'react'
 import { Navigate, useLocation, useNavigate } from 'react-router-dom'
+import { getCurrentSessionUser } from '../api/authApi.js'
 import { startDashboardPrefetch } from '../api/dashboardPrefetch.js'
 import QuoteCarousel from '../components/onboarding/QuoteCarousel.jsx'
 import LogoWordmark from '../components/ui/LogoWordmark.jsx'
-import { getVisibleStreetWisdom } from '../data/streetWisdom.js'
+import { COMRADE_PREFIX } from '../content/greetings.js'
+import { STREET_WISDOM_QUOTES } from '../content/streetWisdom.js'
 import { ROUTES } from '../routes.js'
 import { hasToken } from '../utils/authToken.js'
 
-const MIN_DISPLAY_MS = 1500
-const MAX_WAIT_MS = 6000
-const COMPLETE_HOLD_MS = 200
+const WELCOME_DISPLAY_MS = 2500
 
 /**
- * Post-signup welcome loader matching Runr___Welcome.png.
- * Starts a real dashboard prefetch on mount, holds at least 1.5s and at most 6s,
- * and navigates to HOME with `replace` once ready.
+ * Post-auth welcome splash matching Runr___Welcome.png.
+ * Shown only immediately after sign up or log in, then navigates to HOME with replace.
  */
 function WelcomePage() {
   const location = useLocation()
   const navigate = useNavigate()
-  const [progress, setProgress] = useState(30)
 
-  const fullName =
+  const stateFullName =
     location.state && typeof location.state.fullName === 'string'
       ? location.state.fullName.trim()
       : ''
+  const sessionUser = getCurrentSessionUser()
+  const sessionFullName =
+    sessionUser && typeof sessionUser.full_name === 'string' ? sessionUser.full_name.trim() : ''
+
+  const arrivedFromAuth = Boolean(location.state && (location.state.fromAuth || stateFullName))
+  const fullName = stateFullName || sessionFullName
 
   useEffect(() => {
-    if (!fullName) {
+    if (!hasToken() || !arrivedFromAuth) {
       return undefined
     }
 
-    let isCancelled = false
-    let hasMinElapsed = false
-    let hasPrefetchSettled = false
-    let hasCompleted = false
-    let holdTimerId = null
-
-    function finishAndRedirect() {
-      if (isCancelled || hasCompleted) {
-        return
-      }
-      hasCompleted = true
-      setProgress(100)
-
-      const prefersReducedMotion =
-        typeof window !== 'undefined' &&
-        typeof window.matchMedia === 'function' &&
-        window.matchMedia('(prefers-reduced-motion: reduce)').matches
-
-      holdTimerId = window.setTimeout(
-        () => {
-          if (!isCancelled) {
-            navigate(ROUTES.HOME, { replace: true })
-          }
-        },
-        prefersReducedMotion ? 0 : COMPLETE_HOLD_MS,
-      )
-    }
-
-    function maybeComplete() {
-      if (hasMinElapsed && hasPrefetchSettled) {
-        finishAndRedirect()
-      }
-    }
-
-    const minTimerId = window.setTimeout(() => {
-      hasMinElapsed = true
-      maybeComplete()
-    }, MIN_DISPLAY_MS)
-
-    const maxTimerId = window.setTimeout(() => {
-      finishAndRedirect()
-    }, MAX_WAIT_MS)
-
     startDashboardPrefetch()
-      .catch(() => {
-        // Dashboard renders its own error state if prefetch fails.
-      })
-      .finally(() => {
-        hasPrefetchSettled = true
-        maybeComplete()
-      })
 
-    return () => {
-      isCancelled = true
-      window.clearTimeout(minTimerId)
-      window.clearTimeout(maxTimerId)
-      if (holdTimerId !== null) {
-        window.clearTimeout(holdTimerId)
-      }
-    }
-  }, [fullName, navigate])
+    const timerId = window.setTimeout(() => {
+      navigate(ROUTES.HOME, { replace: true })
+    }, WELCOME_DISPLAY_MS)
 
-  if (!fullName) {
-    return <Navigate to={hasToken() ? ROUTES.HOME : ROUTES.INTRO} replace />
+    return () => window.clearTimeout(timerId)
+  }, [arrivedFromAuth, navigate])
+
+  if (!hasToken()) {
+    return <Navigate to={ROUTES.INTRO} replace />
   }
 
-  const visibleQuotes = getVisibleStreetWisdom()
+  if (!arrivedFromAuth) {
+    return <Navigate to={ROUTES.HOME} replace />
+  }
 
   return (
-    <div className="min-h-dvh bg-on-primary text-surface">
+    <div className="min-h-dvh bg-surface-inverse text-on-inverse">
       <div className="mx-auto flex min-h-dvh w-full max-w-app flex-col justify-between px-4 pt-6 pb-[calc(var(--space-6)+env(safe-area-inset-bottom))]">
         <header className="flex justify-center pt-2">
           <LogoWordmark tone="light" />
@@ -108,32 +61,26 @@ function WelcomePage() {
 
         <main className="my-auto flex flex-col items-center py-8 text-center">
           <h1 className="w-full space-y-2">
-            <span className="block text-title text-surface">Welcome to Runr,</span>
-            <span className="break-anywhere block text-display text-primary">
-              Comrade {fullName}
+            <span className="block text-title text-on-inverse">Welcome to Runr,</span>
+            <span className="break-anywhere block text-display text-primary-bright">
+              {COMRADE_PREFIX}
+              {fullName ? ` ${fullName}` : ''}
             </span>
           </h1>
 
           <div
-            role="progressbar"
-            aria-label="Preparing your dashboard"
-            aria-valuemin={0}
-            aria-valuemax={100}
-            aria-valuenow={progress}
+            aria-hidden="true"
             className="mt-6 h-1.5 w-2/5 overflow-hidden rounded-pill bg-on-primary-track"
           >
-            <div
-              className="h-full rounded-pill bg-primary transition-[width] duration-300 ease-out motion-reduce:transition-none"
-              style={{ width: `${progress}%` }}
-            />
+            <div className="runr-welcome-bar h-full rounded-pill bg-primary-bright" />
           </div>
 
-          <p role="status" aria-live="polite" className="mt-4 text-small text-surface">
+          <p role="status" aria-live="polite" className="mt-4 text-small text-on-inverse-muted">
             Getting your dashboard ready...
           </p>
         </main>
 
-        <QuoteCarousel quotes={visibleQuotes} />
+        <QuoteCarousel quotes={STREET_WISDOM_QUOTES} />
       </div>
     </div>
   )

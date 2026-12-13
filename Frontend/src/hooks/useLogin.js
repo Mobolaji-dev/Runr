@@ -37,7 +37,12 @@ export function useLogin() {
 
         setToken(response.token)
         setStatus('success')
-        navigate(ROUTES.HOME, { replace: true })
+        const welcomeName =
+          response.user && response.user.full_name ? response.user.full_name : ''
+        navigate(ROUTES.WELCOME, {
+          replace: true,
+          state: { fullName: welcomeName, fromAuth: true },
+        })
         return { ok: true, code: null }
       } catch (err) {
         const code = err && err.code ? err.code : null

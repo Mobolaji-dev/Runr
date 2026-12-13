@@ -317,6 +317,20 @@
   animation: runr-ring-expand 600ms ease-out forwards;
 }
 
+@keyframes runr-welcome-fill {
+  from {
+    width: 0%;
+  }
+  to {
+    width: 100%;
+  }
+}
+
+.runr-welcome-bar {
+  width: 100%;
+  animation: runr-welcome-fill 2500ms ease-out forwards;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .runr-skeleton-shimmer {
     animation: none;
@@ -325,7 +339,8 @@
 
   .runr-sheet-enter,
   .runr-stepper-check-draw,
-  .runr-stepper-ring-pulse {
+  .runr-stepper-ring-pulse,
+  .runr-welcome-bar {
     animation: none;
   }
 }
