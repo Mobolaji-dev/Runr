@@ -1,0 +1,9 @@
+fastapi
+uvicorn[standard]
+pydantic-settings
+SQLAlchemy[asyncio]
+asyncpg
+alembic
+PyJWT
+pwdlib[argon2]
+httpx
