@@ -21,6 +21,16 @@
   --on-primary-border: #1F5135;
   --on-primary-track: rgba(255, 255, 255, 0.22);
 
+  /* Additions from Figma (onboarding and home) */
+  --surface-inverse: #042312;
+  --on-inverse: #FFFFFF;
+  --on-inverse-muted: #B7D3C2;
+  --primary-bright: #00E676;
+  --tint-green: #DFF0E4;
+  --tint-green-accent: #9CD5AF;
+  --tint-warm: #F5E6D3;
+  --tint-warm-accent: #F3C88B;
+
   /* Money states */
   --held: #1D4ED8;
   --held-tint: #DBEAFE;
@@ -30,6 +40,7 @@
   /* Radii */
   --radius-sm: 8px;
   --radius-md: 12px;
+  --radius-post: 14px;
   --radius-lg: 20px;
   --radius-pill: 999px;
 
@@ -47,6 +58,7 @@
   --tap-min: 48px;
   --tap-next: 56px;
   --nav-height: 64px;
+  --nav-clearance: 96px;
   --container-max: 480px;
   --border-accent-width: 1.5px;
 
@@ -105,6 +117,15 @@
   --color-on-primary-border: #1F5135;
   --color-on-primary-track: rgba(255, 255, 255, 0.22);
 
+  --color-surface-inverse: #042312;
+  --color-on-inverse: #FFFFFF;
+  --color-on-inverse-muted: #B7D3C2;
+  --color-primary-bright: #00E676;
+  --color-tint-green: #DFF0E4;
+  --color-tint-green-accent: #9CD5AF;
+  --color-tint-warm: #F5E6D3;
+  --color-tint-warm-accent: #F3C88B;
+
   --color-held: #1D4ED8;
   --color-held-tint: #DBEAFE;
 
@@ -116,6 +137,7 @@
   /* Runr radii */
   --radius-sm: 8px;
   --radius-md: 12px;
+  --radius-post: 14px;
   --radius-lg: 20px;
   --radius-pill: 999px;
 
@@ -124,6 +146,7 @@
   --spacing-tap: 48px;
   --spacing-next: 56px;
   --spacing-nav: 64px;
+  --spacing-nav-clearance: 96px;
   --shadow-chrome: 0 -2px 12px rgba(20, 22, 26, 0.08);
 
   /* Runr font families */

@@ -358,3 +358,24 @@ Visual rules:
 3. Build the stepper and money strip on S06 next. They carry the escrow story in the pitch.
 4. Add empty-state illustrations last, only if time remains.
 5. Time-box design polish to a few hours in total. Working payments beat pixel polish.
+
+---
+
+## Additions from Figma (onboarding and home)
+
+Tokens added from `docs/design/onboarding` (`Runr · Welcome.png` and `Runr · Home dashboard.png`). All contrast ratios verified against WCAG AA (4.5:1 text, 3:1 large text/icons):
+
+| Token | Value | Use & Contrast |
+|---|---|---|
+| `--surface-inverse` | `#042312` | Welcome splash background and floating BottomNav pill |
+| `--on-inverse` | `#FFFFFF` | Primary text on `--surface-inverse` (16.74:1 AAA) |
+| `--on-inverse-muted` | `#B7D3C2` | Secondary text/inactive nav items on `--surface-inverse` (10.45:1 AAA) |
+| `--primary-bright` | `#00E676` | Bright emerald welcome name, active nav highlight, raised Post fill (10.03:1 on `--surface-inverse`; `--on-primary` on `--primary-bright` is 10.03:1) |
+| `--tint-green` | `#DFF0E4` | Pickup & delivery card illustration background (`--text` on it is 15.59:1) |
+| `--tint-green-accent` | `#9CD5AF` | Soft accent fill inside green category illustrations |
+| `--tint-warm` | `#F5E6D3` | Shopping card illustration background (`--text` on it is 15.08:1) |
+| `--tint-warm-accent` | `#F3C88B` | Soft accent fill inside warm shopping illustrations |
+| `--radius-post` | `14px` | Raised Post button inside the floating pill BottomNav |
+| `--nav-clearance` | `96px` | Bottom main padding clearing the floating BottomNav and raised Post button |
+
+Note on `--surface-sunken` / `--on-primary-surface`: `#0D3520` (already in 2.3) serves as the active nav icon pill and quote card surface on `--surface-inverse` (`--primary-bright` on `#0D3520` is 8.13:1).
