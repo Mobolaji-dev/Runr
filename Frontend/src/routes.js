@@ -4,6 +4,12 @@
  */
 export const ROUTES = {
   HOME: '/',
+  INTRO: '/start',
+  SIGNUP_EMAIL: '/signup/email',
+  SIGNUP_PASSWORD: '/signup/password',
+  SIGNUP_NAME: '/signup/name',
+  SIGNUP_PHONE: '/signup/phone',
+  WELCOME: '/welcome',
   BROWSE: '/browse',
   MY_ERRANDS: '/my-errands',
   POST_ERRAND: '/post-errand',

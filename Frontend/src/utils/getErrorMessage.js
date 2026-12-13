@@ -2,14 +2,10 @@
  * Maps backend error codes to plain-language user messages from the Screen Specification.
  * Never expose raw error codes or error.message strings in the UI.
  *
- * TODO: Add exact spec wording for the following codes once finalized:
- * - INVALID_CREDENTIALS
+ * TODO: Add exact spec wording for the remaining codes once finalized:
  * - NOT_ALLOWED
  * - INVALID_STATE
  * - ACCOUNT_LOCKED
- * - RATE_LIMITED
- * - EMAIL_TAKEN
- * - PHONE_TAKEN
  * - VALIDATION_ERROR (field-level messages come from error.fields)
  */
 export const ERROR_MESSAGES = {
@@ -20,26 +16,47 @@ export const ERROR_MESSAGES = {
   RESOLVE_UNAVAILABLE: 'Name check unavailable; enter the account name.',
   EXPIRED: 'This errand was never paid for and has expired.',
   DISPUTED: 'This errand is under review. Payment is paused.',
+  INVALID_CREDENTIALS: 'Email or password is incorrect',
+  EMAIL_TAKEN: 'This email already has an account.',
+  PHONE_TAKEN: 'This phone number already has an account.',
+  NETWORK_ERROR: 'No connection. Check your network and try again.',
+  SERVER_ERROR: 'Something went wrong on our side. Try again.',
 }
 
 export const FALLBACK_ERROR_MESSAGE = 'Something went wrong. Try again.'
 
 /**
  * Returns a safe, user-facing error message for a backend error payload or code.
- * @param {string | { code?: string, error?: { code?: string } } | null | undefined} errorOrCode
+ * Handles RATE_LIMITED dynamically using retry_after_seconds when provided.
+ * @param {string | { code?: string, retry_after_seconds?: number, error?: { code?: string, retry_after_seconds?: number } } | null | undefined} errorOrCode
  * @returns {string}
  */
 export function getErrorMessage(errorOrCode) {
   let code = null
+  let retryAfterSeconds = null
 
   if (typeof errorOrCode === 'string') {
     code = errorOrCode
   } else if (errorOrCode && typeof errorOrCode === 'object') {
     if (errorOrCode.error && typeof errorOrCode.error.code === 'string') {
       code = errorOrCode.error.code
+      if (typeof errorOrCode.error.retry_after_seconds === 'number') {
+        retryAfterSeconds = errorOrCode.error.retry_after_seconds
+      }
     } else if (typeof errorOrCode.code === 'string') {
       code = errorOrCode.code
     }
+
+    if (retryAfterSeconds === null && typeof errorOrCode.retry_after_seconds === 'number') {
+      retryAfterSeconds = errorOrCode.retry_after_seconds
+    }
+  }
+
+  if (code === 'RATE_LIMITED') {
+    if (typeof retryAfterSeconds === 'number' && retryAfterSeconds > 0) {
+      return `Too many attempts. Try again in ${Math.ceil(retryAfterSeconds)} seconds.`
+    }
+    return 'Too many attempts. Try again in a minute.'
   }
 
   if (code && Object.prototype.hasOwnProperty.call(ERROR_MESSAGES, code)) {

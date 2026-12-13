@@ -17,6 +17,9 @@
   --primary-tint: #D7FBE6;
   --primary-link: #007A33;
   --on-primary: #042312;
+  --on-primary-surface: #0D3520;
+  --on-primary-border: #1F5135;
+  --on-primary-track: rgba(255, 255, 255, 0.22);
 
   /* Money states */
   --held: #1D4ED8;
@@ -42,6 +45,7 @@
 
   /* Tap target & layout */
   --tap-min: 48px;
+  --tap-next: 56px;
   --nav-height: 64px;
   --container-max: 480px;
   --border-accent-width: 1.5px;
@@ -49,8 +53,11 @@
   /* Elevation & overlays */
   --shadow-chrome: 0 -2px 12px rgba(20, 22, 26, 0.08);
   --backdrop: rgba(11, 22, 17, 0.45);
+  --scrim-top: rgba(11, 22, 17, 0.55);
 
   /* Type scale (rem so browser text scaling up to 130% works cleanly) */
+  --text-display: 2rem;
+  --leading-display: 2.375rem;
   --text-amount: 2rem;
   --leading-amount: 2.5rem;
   --text-title: 1.5rem;
@@ -94,6 +101,9 @@
   --color-primary-tint: #D7FBE6;
   --color-primary-link: #007A33;
   --color-on-primary: #042312;
+  --color-on-primary-surface: #0D3520;
+  --color-on-primary-border: #1F5135;
+  --color-on-primary-track: rgba(255, 255, 255, 0.22);
 
   --color-held: #1D4ED8;
   --color-held-tint: #DBEAFE;
@@ -112,6 +122,7 @@
   /* Runr layout & shadows */
   --container-app: 480px;
   --spacing-tap: 48px;
+  --spacing-next: 56px;
   --spacing-nav: 64px;
   --shadow-chrome: 0 -2px 12px rgba(20, 22, 26, 0.08);
 
@@ -161,6 +172,16 @@
 .font-numbers {
   font-family: var(--font-numbers);
   font-variant-numeric: tabular-nums;
+}
+
+.text-display {
+  font-size: var(--text-display);
+  line-height: var(--leading-display);
+  font-weight: 700;
+}
+
+.bg-scrim-top {
+  background-image: linear-gradient(to bottom, var(--scrim-top), transparent);
 }
 
 .text-amount {
