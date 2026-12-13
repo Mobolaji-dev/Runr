@@ -86,6 +86,18 @@ That is the whole palette. Do not add a new colour for a single screen.
   --space-5: 20px; --space-6: 24px; --space-8: 32px; --space-10: 40px;
 
   --tap-min: 48px;
+  --nav-height: 64px;
+  --container-max: 480px;
+
+  --shadow-chrome: 0 -2px 12px rgba(20, 22, 26, 0.08);
+  --backdrop: rgba(11, 22, 17, 0.45);
+
+  --text-amount: 2rem;      --leading-amount: 2.5rem;
+  --text-title: 1.5rem;     --leading-title: 2rem;
+  --text-heading: 1.125rem; --leading-heading: 1.5rem;
+  --text-body: 1rem;        --leading-body: 1.5rem;
+  --text-small: 0.875rem;   --leading-small: 1.25rem;
+  --text-caption: 0.75rem;  --leading-caption: 1rem;
 
   --font: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --font-body: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
@@ -121,6 +133,9 @@ theme: {
       problem: { DEFAULT: "#E11D48", tint: "#FFE4E6" },
     },
     borderRadius: { sm: "8px", md: "12px", lg: "20px", pill: "999px" },
+    boxShadow: { chrome: "0 -2px 12px rgba(20,22,26,0.08)" },
+    maxWidth: { app: "480px" },
+    height: { nav: "64px", tap: "48px" },
     fontFamily: {
       sans: ["Inter", "system-ui", "sans-serif"],
       body: ["Inter", "system-ui", "sans-serif"],

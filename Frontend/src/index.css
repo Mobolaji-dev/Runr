@@ -40,13 +40,34 @@
   --space-8: 32px;
   --space-10: 40px;
 
-  /* Tap target */
+  /* Tap target & layout */
   --tap-min: 48px;
+  --nav-height: 64px;
+  --container-max: 480px;
+
+  /* Elevation & overlays */
+  --shadow-chrome: 0 -2px 12px rgba(20, 22, 26, 0.08);
+  --backdrop: rgba(11, 22, 17, 0.45);
+
+  /* Type scale (rem so browser text scaling up to 130% works cleanly) */
+  --text-amount: 2rem;
+  --leading-amount: 2.5rem;
+  --text-title: 1.5rem;
+  --leading-title: 2rem;
+  --text-heading: 1.125rem;
+  --leading-heading: 1.5rem;
+  --text-body: 1rem;
+  --leading-body: 1.5rem;
+  --text-small: 0.875rem;
+  --leading-small: 1.25rem;
+  --text-caption: 0.75rem;
+  --leading-caption: 1rem;
 
   /* Typography */
   --font: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --font-body: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  --font-numbers: "Manrope", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  /* Inter follows Manrope because Manrope lacks the U+20A6 Naira glyph */
+  --font-numbers: "Manrope", "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --font-bricolage: "Bricolage Grotesque", system-ui, sans-serif;
   --font-satoshi: "Satoshi", system-ui, sans-serif;
   --font-inter: "Inter", system-ui, sans-serif;
@@ -79,16 +100,24 @@
   --color-problem: #E11D48;
   --color-problem-tint: #FFE4E6;
 
+  --color-backdrop: rgba(11, 22, 17, 0.45);
+
   /* Runr radii */
   --radius-sm: 8px;
   --radius-md: 12px;
   --radius-lg: 20px;
   --radius-pill: 999px;
 
+  /* Runr layout & shadows */
+  --container-app: 480px;
+  --spacing-tap: 48px;
+  --spacing-nav: 64px;
+  --shadow-chrome: 0 -2px 12px rgba(20, 22, 26, 0.08);
+
   /* Runr font families */
   --font-sans: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --font-body: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  --font-numbers: "Manrope", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-numbers: "Manrope", "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --font-jakarta: "Plus Jakarta Sans", system-ui, sans-serif;
   --font-manrope: "Manrope", system-ui, sans-serif;
   --font-bricolage: "Bricolage Grotesque", system-ui, sans-serif;
@@ -107,6 +136,7 @@
     background-color: var(--bg);
     color: var(--text);
     font-family: var(--font-body);
+    font-weight: 500;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
@@ -115,10 +145,134 @@
     margin: 0;
     background-color: var(--bg);
     color: var(--text);
+    font-size: var(--text-body);
+    line-height: var(--leading-body);
+    font-weight: 500;
+  }
+
+  /* Known design fix #3: 2px --primary-link outline with 2px offset for accessible visibility on mint backgrounds */
+  :focus-visible {
+    outline: 2px solid var(--primary-link);
+    outline-offset: 2px;
   }
 }
 
 .font-numbers {
   font-family: var(--font-numbers);
   font-variant-numeric: tabular-nums;
+}
+
+.text-amount {
+  font-family: var(--font-numbers);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--text-amount);
+  line-height: var(--leading-amount);
+  font-weight: 700;
+}
+
+.text-title {
+  font-size: var(--text-title);
+  line-height: var(--leading-title);
+  font-weight: 700;
+}
+
+.text-heading {
+  font-size: var(--text-heading);
+  line-height: var(--leading-heading);
+  font-weight: 700;
+}
+
+.text-body {
+  font-size: var(--text-body);
+  line-height: var(--leading-body);
+  font-weight: 500;
+}
+
+.text-small {
+  font-size: var(--text-small);
+  line-height: var(--leading-small);
+  font-weight: 500;
+}
+
+.text-caption {
+  font-size: var(--text-caption);
+  line-height: var(--leading-caption);
+  font-weight: 500;
+}
+
+@keyframes runr-shimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+.runr-skeleton-shimmer {
+  background-color: var(--surface-sunken);
+  background-image: linear-gradient(
+    90deg,
+    var(--surface-sunken) 25%,
+    var(--bg) 50%,
+    var(--surface-sunken) 75%
+  );
+  background-size: 200% 100%;
+  animation: runr-shimmer 1.8s ease-in-out infinite;
+}
+
+@keyframes runr-sheet-in {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
+.runr-sheet-enter {
+  animation: runr-sheet-in 150ms ease-out;
+}
+
+@keyframes runr-check-draw {
+  from {
+    stroke-dashoffset: 24;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes runr-ring-expand {
+  0% {
+    transform: scale(1);
+    opacity: 0.7;
+  }
+  100% {
+    transform: scale(1.8);
+    opacity: 0;
+  }
+}
+
+.runr-stepper-check-draw {
+  stroke-dasharray: 24;
+  stroke-dashoffset: 0;
+  animation: runr-check-draw 400ms ease-out forwards;
+}
+
+.runr-stepper-ring-pulse {
+  animation: runr-ring-expand 600ms ease-out forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .runr-skeleton-shimmer {
+    animation: none;
+    background-image: none;
+  }
+
+  .runr-sheet-enter,
+  .runr-stepper-check-draw,
+  .runr-stepper-ring-pulse {
+    animation: none;
+  }
 }
