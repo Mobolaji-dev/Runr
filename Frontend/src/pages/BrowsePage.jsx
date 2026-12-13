@@ -69,13 +69,15 @@ function AuthenticatedBrowsePage() {
                 const deadline = formatDeadline(errand.deadline).replace(/^Due /, '').replace(':00 ', ' ')
                 return (
                   <li key={errand.id}>
-                    <Link to={`/errands/${errand.id}`} onClick={() => setSelectedId(errand.id)} aria-current={isSelected ? 'true' : undefined} className={`flex min-h-32 items-center gap-3 rounded-lg border bg-surface p-3 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${isSelected ? 'border-primary-link' : 'border-line hover:border-primary-link'}`}>
-                      <CategoryIllustration category={errand.category} className="h-20 w-20 shrink-0 rounded-md" />
+                    <Link to={`/errands/${errand.id}`} onClick={() => setSelectedId(errand.id)} aria-current={isSelected ? 'true' : undefined} className={`flex min-h-32 min-w-0 items-center gap-3 rounded-lg border bg-surface p-3 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${isSelected ? 'border-primary-link' : 'border-line hover:border-primary-link'}`}>
+                      <span className="h-20 w-20 shrink-0 overflow-hidden rounded-md">
+                        <CategoryIllustration category={errand.category} className="!h-full !w-full" />
+                      </span>
                       <span className="min-w-0 flex-1">
                         <span className="block text-heading font-bold leading-tight text-ink">{errand.title}</span>
                         <span className="mt-2 block text-body text-muted">{getCategoryLabel(errand.category)}</span>
                       </span>
-                      <span className="flex shrink-0 flex-col items-end gap-1 text-right">
+                      <span className="flex w-[6.5rem] shrink-0 flex-col items-end gap-1 text-right">
                         <span className="font-numbers text-heading font-bold text-primary-link">{formatNaira(errand.price_kobo)}</span>
                         <span className="text-small text-muted">{deadline}</span>
                         <Icon icon={ArrowRight} className="text-muted" />
