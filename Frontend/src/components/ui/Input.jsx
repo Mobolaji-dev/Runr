@@ -68,7 +68,8 @@ function koboToDisplay(kobo) {
 }
 
 /**
- * Shared accessible form input supporting text, password, phone (+234), and amount (₦) types.
+ * Shared accessible form input supporting `default`, `underline`, and `card` variants,
+ * and `text`, `email`, `password`, `phone` (+234), and `amount` (₦) types.
  *
  * Amount contract:
  * When `type="amount"`, `value` (when controlled) is an integer in kobo (or null/""),
@@ -77,9 +78,13 @@ function koboToDisplay(kobo) {
 function Input({
   id,
   label,
+  variant = 'default',
   type = 'text',
   hint,
   error,
+  leadingIcon,
+  leadingAddon,
+  inputRef,
   value,
   defaultValue,
   onChange,
@@ -143,8 +148,6 @@ function Input({
   }
 
   const hasError = Boolean(error)
-  const borderClass = hasError ? 'border-problem' : 'border-line'
-  const backgroundClass = disabled ? 'bg-sunken text-muted cursor-not-allowed' : 'bg-surface text-ink'
 
   const inputProps =
     type === 'amount'
@@ -159,6 +162,132 @@ function Input({
           onChange,
           inputMode: type === 'phone' ? 'tel' : rest.inputMode,
         }
+
+  const passwordToggle = type === 'password' && (
+    <button
+      type="button"
+      disabled={disabled}
+      onClick={() => setIsPasswordVisible((visible) => !visible)}
+      aria-label={isPasswordVisible ? 'Hide password' : 'Show password'}
+      aria-pressed={isPasswordVisible}
+      className="inline-flex min-h-tap min-w-tap shrink-0 items-center justify-center rounded-sm text-muted hover:text-ink"
+    >
+      <Icon icon={isPasswordVisible ? EyeOff : Eye} />
+    </button>
+  )
+
+  const errorBlock = (
+    <div aria-live="polite" className="min-h-0">
+      {hasError && (
+        <p id={errorId} className="mt-2 flex items-start gap-1.5 text-small text-problem">
+          <Icon icon={AlertCircle} className="text-problem" />
+          <span className="min-w-0 flex-1">{error}</span>
+        </p>
+      )}
+    </div>
+  )
+
+  const hintBlock = hint && (
+    <p id={hintId} className="mt-1.5 text-small text-muted">
+      {hint}
+    </p>
+  )
+
+  if (variant === 'underline') {
+    const underlineBorderClass = hasError
+      ? 'border-b-2 border-problem'
+      : 'border-b border-muted focus-within:border-b-2 focus-within:border-primary-link'
+
+    return (
+      <div className={`w-full ${className}`.trim()}>
+        {label && (
+          <label htmlFor={inputId} className="mb-1.5 block text-small font-bold text-ink">
+            {label}
+          </label>
+        )}
+
+        <div
+          className={`flex min-h-tap w-full items-center gap-3 pb-1 transition-colors duration-150 ease-out ${underlineBorderClass}`}
+        >
+          {leadingIcon && (
+            <span className="shrink-0 text-muted" aria-hidden="true">
+              <Icon icon={leadingIcon} />
+            </span>
+          )}
+
+          {leadingAddon}
+
+          <input
+            ref={inputRef}
+            id={inputId}
+            type={resolvedInputType}
+            disabled={disabled}
+            aria-invalid={hasError || undefined}
+            aria-describedby={ariaDescribedBy}
+            className="min-h-tap w-full min-w-0 flex-1 bg-transparent text-body text-ink placeholder:text-muted focus:outline-none"
+            {...rest}
+            {...inputProps}
+          />
+
+          {passwordToggle}
+        </div>
+
+        {hintBlock}
+        {errorBlock}
+      </div>
+    )
+  }
+
+  if (variant === 'card') {
+    const cardBorderClass = hasError
+      ? 'border-problem'
+      : 'border-line focus-within:border-primary-link'
+    const cardBgClass = disabled ? 'bg-sunken text-muted cursor-not-allowed' : 'bg-bg text-ink'
+
+    return (
+      <div className={`w-full ${className}`.trim()}>
+        <div
+          className={`flex min-h-tap w-full items-center gap-3 rounded-md border px-3 py-2.5 transition-colors duration-150 ease-out ${cardBorderClass} ${cardBgClass}`}
+        >
+          {leadingIcon && (
+            <span
+              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-sm bg-primary-tint text-ink"
+              aria-hidden="true"
+            >
+              <Icon icon={leadingIcon} />
+            </span>
+          )}
+
+          <div className="min-w-0 flex-1">
+            {label && (
+              <label htmlFor={inputId} className="block text-small font-bold text-ink">
+                {label}
+              </label>
+            )}
+            <input
+              ref={inputRef}
+              id={inputId}
+              type={resolvedInputType}
+              disabled={disabled}
+              aria-invalid={hasError || undefined}
+              aria-describedby={ariaDescribedBy}
+              className="mt-0.5 w-full min-w-0 bg-transparent text-body text-ink placeholder:text-muted focus:outline-none"
+              {...rest}
+              {...inputProps}
+            />
+          </div>
+
+          {passwordToggle}
+        </div>
+
+        {hintBlock}
+        {errorBlock}
+      </div>
+    )
+  }
+
+  const borderClass = hasError ? 'border-problem' : 'border-line'
+  const backgroundClass = disabled ? 'bg-sunken text-muted cursor-not-allowed' : 'bg-surface text-ink'
 
   return (
     <div className={`w-full ${className}`.trim()}>
@@ -190,6 +319,7 @@ function Input({
         )}
 
         <input
+          ref={inputRef}
           id={inputId}
           type={resolvedInputType}
           disabled={disabled}
@@ -202,31 +332,11 @@ function Input({
           {...inputProps}
         />
 
-        {type === 'password' && (
-          <button
-            type="button"
-            disabled={disabled}
-            onClick={() => setIsPasswordVisible((visible) => !visible)}
-            aria-label={isPasswordVisible ? 'Hide password' : 'Show password'}
-            className="inline-flex min-h-tap min-w-tap items-center justify-center rounded-r-sm text-muted hover:text-ink"
-          >
-            <Icon icon={isPasswordVisible ? EyeOff : Eye} />
-          </button>
-        )}
+        {passwordToggle}
       </div>
 
-      {hint && (
-        <p id={hintId} className="mt-1.5 text-small text-muted">
-          {hint}
-        </p>
-      )}
-
-      {hasError && (
-        <p id={errorId} className="mt-1.5 flex items-start gap-1.5 text-small text-problem">
-          <Icon icon={AlertCircle} className="mt-0.5 text-problem" />
-          <span>{error}</span>
-        </p>
-      )}
+      {hintBlock}
+      {errorBlock}
     </div>
   )
 }
