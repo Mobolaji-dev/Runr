@@ -25,22 +25,6 @@ export function getForcedMockState() {
     return mockParam
   }
 
-  // Backward-compatible dev support for earlier ?mockError= / window.__RUNR_MOCK_AUTH_MODE__
-  const legacyParam = params.get('mockError')
-  if (legacyParam === 'offline') {
-    return 'offline'
-  }
-  if (legacyParam === 'server' || legacyParam === 'serverError') {
-    return 'server'
-  }
-
-  if (window.__RUNR_MOCK_AUTH_MODE__ === 'offline') {
-    return 'offline'
-  }
-  if (window.__RUNR_MOCK_AUTH_MODE__ === 'serverError') {
-    return 'server'
-  }
-
   return null
 }
 
