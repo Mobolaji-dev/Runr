@@ -16,6 +16,7 @@ export const ROUTES = {
   PROFILE: '/profile',
   EARNINGS: '/earnings',
   PAYOUT_ACCOUNT: '/payout-account',
+  PAYMENT_RETURN: '/payment/return',
   LOGIN: '/login',
   DEV_COMPONENTS: '/dev/components',
   GUEST_PREVIEW: '/guest-preview',

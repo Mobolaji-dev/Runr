@@ -1,13 +1,14 @@
+import { useEffect, useState } from 'react'
 import { Check, Lock } from 'lucide-react'
-import { Link, useParams, useSearchParams } from 'react-router-dom'
-import AppLayout from '../../components/ui/AppLayout.jsx'
-import Avatar from '../../components/ui/Avatar.jsx'
-import Button from '../../components/ui/Button.jsx'
-import Icon from '../../components/ui/Icon.jsx'
-import { findDemoErrand } from '../../data/demoErrands.js'
-import { ROUTES, escrowPaymentPath } from '../../routes.js'
-import { formatDeadline } from '../../utils/formatDeadline.js'
-import { formatNaira } from '../../utils/formatNaira.js'
+import { Link, useNavigate, useParams } from 'react-router-dom'
+import { fetchTask } from '../api/tasksApi.js'
+import AppLayout from '../components/ui/AppLayout.jsx'
+import Avatar from '../components/ui/Avatar.jsx'
+import Button from '../components/ui/Button.jsx'
+import Icon from '../components/ui/Icon.jsx'
+import { ROUTES, errandTrackPath } from '../routes.js'
+import { formatDeadline } from '../utils/formatDeadline.js'
+import { formatNaira } from '../utils/formatNaira.js'
 
 /**
  * Runner assigned confirmation screen matching Figma nodes 40:2783 (Amara) and 40:2853 (Tobi),
@@ -15,13 +16,21 @@ import { formatNaira } from '../../utils/formatNaira.js'
  */
 function RunnerAssignedPage() {
   const { id } = useParams()
-  const [searchParams] = useSearchParams()
-  const runnerKey = searchParams.get('runner') === 'tobi' ? 'tobi' : 'amara'
-  const runner =
-    runnerKey === 'tobi'
-      ? { name: 'Tobi', price: 250000 }
-      : { name: 'Amara', price: 200000 }
-  const errand = findDemoErrand(id)
+  const navigate = useNavigate()
+  const [errand, setErrand] = useState(null)
+  const [error, setError] = useState('')
+  useEffect(() => {
+    const controller = new AbortController()
+    fetchTask(id, { signal: controller.signal })
+      .then(setErrand)
+      .catch((requestError) => {
+        if (!controller.signal.aborted) setError(requestError?.message || 'Could not load the errand.')
+      })
+    return () => controller.abort()
+  }, [id])
+
+  if (!errand) return <AppLayout hideNav className="px-6 pt-8"><p role={error ? 'alert' : 'status'} className="text-small text-muted">{error || 'Loading assigned runner…'}</p></AppLayout>
+  const runner = errand.runner || {}
   const deadline = formatDeadline(errand.deadline).replace(/^Due /, '').replace(':00 ', ' ')
 
   return (
@@ -52,22 +61,22 @@ function RunnerAssignedPage() {
               Runner assigned
             </h1>
             <p className="text-[14px] leading-[21px] font-medium text-muted">
-              {runner.name} is confirmed for this errand. Other offers are now closed.
+              {runner.full_name || 'Your runner'} is confirmed for this errand. Other offers are now closed.
             </p>
           </div>
 
           <section className="rounded-[19px] border border-line bg-surface p-4">
             <div className="flex items-center gap-3">
               <Avatar
-                name={runner.name}
+                name={runner.full_name}
                 size="md"
                 className="h-12 w-12"
-                alt={`Runner ${runner.name}`}
+                alt={`Runner ${runner.full_name || ''}`}
               />
               <div>
-                <h2 className="text-[16px] leading-[21px] font-bold text-ink">{runner.name}</h2>
+                <h2 className="text-[16px] leading-[21px] font-bold text-ink">{runner.full_name}</h2>
                 <p className="text-[12px] leading-[16px] font-medium text-primary-link">
-                  Verified runner
+                  {runner.is_verified_student ? 'Verified student' : 'Campus runner'}
                 </p>
               </div>
             </div>
@@ -79,7 +88,7 @@ function RunnerAssignedPage() {
               </div>
               <div className="flex justify-between gap-3">
                 <dt className="font-medium text-muted">Agreed price</dt>
-                <dd className="font-numbers font-bold text-ink">{formatNaira(runner.price)}</dd>
+                <dd className="font-numbers font-bold text-ink">{formatNaira(errand.price_kobo)}</dd>
               </div>
               <div className="flex justify-between gap-3">
                 <dt className="font-medium text-muted">Deadline</dt>
@@ -91,8 +100,7 @@ function RunnerAssignedPage() {
           <div className="flex items-start gap-2.5 rounded-[16px] bg-held-tint px-4 py-3 text-[13px] leading-[19px] font-medium text-held">
             <Icon icon={Lock} size={18} strokeWidth={2} className="mt-0.5 shrink-0" />
             <p>
-              Pay into Novac escrow to dispatch {runner.name}. Your money stays held until both
-              sides confirm delivery.
+              Your payment is already held. {runner.full_name || 'The runner'} will see the errand details and can now begin.
             </p>
           </div>
         </div>
@@ -101,10 +109,10 @@ function RunnerAssignedPage() {
       <div className="fixed inset-x-0 bottom-0 z-20 bg-bg/95 px-6 pt-2 pb-[calc(16px+env(safe-area-inset-bottom))] backdrop-blur-xs">
         <div className="mx-auto max-w-app">
           <Button
-            to={escrowPaymentPath(errand.id, runnerKey, runner.price)}
+            onClick={() => navigate(errandTrackPath(errand.id), { replace: true })}
             className="h-[50px] rounded-[13px] text-[15px]"
           >
-            Proceed to pay {formatNaira(runner.price)}
+            Track errand
           </Button>
         </div>
       </div>

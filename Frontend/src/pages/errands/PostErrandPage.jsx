@@ -1,14 +1,17 @@
-import { useId, useState } from 'react'
+import { useEffect, useId, useState } from 'react'
 import { ArrowLeft, CalendarDays } from 'lucide-react'
 import { Link } from 'react-router-dom'
-import AppLayout from '../../components/ui/AppLayout.jsx'
-import BottomSheet from '../../components/ui/BottomSheet.jsx'
-import Button from '../../components/ui/Button.jsx'
-import Icon from '../../components/ui/Icon.jsx'
-import Input from '../../components/ui/Input.jsx'
-import { CATEGORY_LABELS } from '../../utils/categoryLabels.js'
-import { ROUTES } from '../../routes.js'
-import { getCurrentSessionUser } from '../../api/authApi.js'
+import AppLayout from '../components/ui/AppLayout.jsx'
+import BottomSheet from '../components/ui/BottomSheet.jsx'
+import Button from '../components/ui/Button.jsx'
+import Icon from '../components/ui/Icon.jsx'
+import Input from '../components/ui/Input.jsx'
+import { CATEGORY_LABELS } from '../utils/categoryLabels.js'
+import { ROUTES } from '../routes.js'
+import { getCurrentSessionUser } from '../api/authApi.js'
+import { createTask, fetchTaskConfig } from '../api/tasksApi.js'
+import { startTaskCheckout } from '../api/paymentsApi.js'
+import { getErrorMessage } from '../utils/getErrorMessage.js'
 
 /**
  * Post an errand screen matching Figma node 40:1747 ("Runr · Post an errand").
@@ -24,6 +27,12 @@ function PostErrandPage() {
   const [understood, setUnderstood] = useState(false)
   const [isPreviewOpen, setPreviewOpen] = useState(false)
   const [submitted, setSubmitted] = useState(false)
+  const [isStartingCheckout, setIsStartingCheckout] = useState(false)
+  const [checkoutError, setCheckoutError] = useState('')
+  const [draftTaskId, setDraftTaskId] = useState('')
+  const [deadlineError, setDeadlineError] = useState('')
+  const [priceLimits, setPriceLimits] = useState({ min: 20000, max: 2000000 })
+  const [categories, setCategories] = useState(Object.keys(CATEGORY_LABELS))
 
   const user = getCurrentSessionUser() || {}
   const [mode] = useState(() => {
@@ -34,21 +43,81 @@ function PostErrandPage() {
     }
   })
 
-  const isDeadlineValid = Boolean(deadline) && new Date(deadline).getTime() > Date.now()
+  useEffect(() => {
+    fetchTaskConfig()
+      .then((config) => {
+        if (Number.isFinite(config?.min_price_kobo) && Number.isFinite(config?.max_price_kobo)) {
+          setPriceLimits({ min: config.min_price_kobo, max: config.max_price_kobo })
+        }
+        if (Array.isArray(config?.categories)) setCategories(config.categories)
+      })
+      .catch(() => { })
+  }, [])
+
+  const deadlineTime = new Date(deadline).getTime()
+  const isDeadlineValid = Boolean(deadline) && Number.isFinite(deadlineTime)
   const isValid = Boolean(
-    title.trim() &&
-      category &&
-      description.trim() &&
-      meetingPoint.trim() &&
-      priceKobo > 0 &&
-      isDeadlineValid &&
-      understood,
+    title.trim().length >= 3 &&
+    category &&
+    description.trim().length >= 10 &&
+    meetingPoint.trim().length >= 3 &&
+    priceKobo >= priceLimits.min &&
+    priceKobo <= priceLimits.max &&
+    isDeadlineValid &&
+    understood,
   )
+
+  function isDeadlineWithinAllowedWindow() {
+    const now = Date.now()
+    return deadlineTime >= now + 60 * 60 * 1000 && deadlineTime <= now + 7 * 24 * 60 * 60 * 1000
+  }
 
   function handleSubmit(event) {
     event.preventDefault()
     setSubmitted(true)
-    if (isValid) setPreviewOpen(true)
+    if (isValid && isDeadlineWithinAllowedWindow()) {
+      setDeadlineError('')
+      setPreviewOpen(true)
+      return
+    }
+    if (isDeadlineValid && !isDeadlineWithinAllowedWindow()) {
+      setDeadlineError('Choose a deadline 1 hour to 7 days from now.')
+    }
+  }
+
+  async function handleCreateAndCheckout() {
+    if (!isValid || !isDeadlineWithinAllowedWindow() || isStartingCheckout) return
+    setIsStartingCheckout(true)
+    setCheckoutError('')
+    try {
+      let taskId = draftTaskId
+      if (!taskId) {
+        const created = await createTask({
+          title: title.trim(),
+          description: description.trim(),
+          category,
+          price_kobo: priceKobo,
+          meeting_point: meetingPoint.trim(),
+          deadline: new Date(deadline).toISOString(),
+          accepted_rules: true,
+        })
+        taskId = created?.task?.id
+        if (taskId) setDraftTaskId(taskId)
+      }
+      if (!taskId) throw new Error('The errand was created without an ID. Refresh your errands and try again.')
+      const checkout = await startTaskCheckout(taskId)
+      if (!checkout?.checkout_url || !checkout?.transaction_reference) {
+        throw new Error('Checkout could not be started. Your draft is saved in My errands.')
+      }
+      window.sessionStorage.setItem('runr_pending_payment', JSON.stringify({
+        taskId,
+        transactionReference: checkout.transaction_reference,
+      }))
+      window.location.assign(checkout.checkout_url)
+    } catch (error) {
+      setCheckoutError(getErrorMessage(error))
+      setIsStartingCheckout(false)
+    }
   }
 
   if (mode === 'RUNNING') {
@@ -115,7 +184,7 @@ function PostErrandPage() {
               onChange={(event) => setTitle(event.target.value.slice(0, 80))}
               onBlur={() => setSubmitted(true)}
               placeholder="e.g. Collect a parcel"
-              error={submitted && !title.trim() ? 'Enter an errand title.' : ''}
+              error={submitted && title.trim().length < 3 ? 'Use at least 3 characters for the title.' : ''}
             />
           </div>
 
@@ -131,9 +200,9 @@ function PostErrandPage() {
               className="h-12 w-full rounded-sm border border-line bg-surface px-3 text-small font-medium text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-link"
             >
               <option value="">Choose a category</option>
-              {Object.entries(CATEGORY_LABELS).map(([value, label]) => (
+              {categories.map((value) => (
                 <option key={value} value={value}>
-                  {label}
+                  {CATEGORY_LABELS[value] || value.replaceAll('_', ' ').toLowerCase()}
                 </option>
               ))}
             </select>
@@ -159,8 +228,8 @@ function PostErrandPage() {
               placeholder="What should the runner know?"
               className="min-h-[84px] w-full resize-y rounded-sm border border-line bg-surface px-3 py-2.5 text-small font-medium text-ink placeholder:text-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-link"
             />
-            {submitted && !description.trim() && (
-              <p className="mt-1 text-caption text-problem">Add a short description.</p>
+            {submitted && description.trim().length < 10 && (
+              <p className="mt-1 text-caption text-problem">Add at least 10 characters of instructions.</p>
             )}
           </div>
 
@@ -174,7 +243,7 @@ function PostErrandPage() {
               onChange={(event) => setMeetingPoint(event.target.value)}
               onBlur={() => setSubmitted(true)}
               placeholder="e.g. Main gate"
-              error={submitted && !meetingPoint.trim() ? 'Enter a meeting point.' : ''}
+              error={submitted && meetingPoint.trim().length < 3 ? 'Enter a meeting point (at least 3 characters).' : ''}
             />
           </div>
 
@@ -190,7 +259,9 @@ function PostErrandPage() {
                 onChange={(amount) => setPriceKobo(amount)}
                 onBlur={() => setSubmitted(true)}
                 placeholder="Enter amount"
-                error={submitted && !(priceKobo > 0) ? 'Enter an amount above ₦0.' : ''}
+                error={submitted && !(priceKobo >= priceLimits.min && priceKobo <= priceLimits.max)
+                  ? `Enter an amount from ₦${(priceLimits.min / 100).toLocaleString('en-NG')} to ₦${(priceLimits.max / 100).toLocaleString('en-NG')}.`
+                  : ''}
               />
             </div>
             <div>
@@ -213,8 +284,9 @@ function PostErrandPage() {
                 />
               </div>
               {submitted && !isDeadlineValid && (
-                <p className="mt-1 text-caption text-problem">Choose a future deadline.</p>
+                <p className="mt-1 text-caption text-problem">Choose a deadline 1 hour to 7 days from now.</p>
               )}
+              {deadlineError && <p className="mt-1 text-caption text-problem">{deadlineError}</p>}
             </div>
           </div>
 
@@ -261,8 +333,7 @@ function PostErrandPage() {
       >
         <div className="space-y-4">
           <p className="text-small text-muted">
-            This preview stops before payment. Your errand has not been posted and no payment has
-            been taken.
+            Your errand will stay private until payment is verified. Checkout opens securely with Novac.
           </p>
           <dl className="space-y-2 rounded-md bg-bg p-4 text-small">
             <div className="flex justify-between gap-3">
@@ -276,7 +347,11 @@ function PostErrandPage() {
               </dd>
             </div>
           </dl>
-          <Button variant="secondary" onClick={() => setPreviewOpen(false)}>
+          {checkoutError && <p role="alert" className="rounded-md bg-problem-tint p-3 text-small text-ink">{checkoutError}</p>}
+          <Button onClick={handleCreateAndCheckout} isLoading={isStartingCheckout}>
+            Continue to Novac checkout
+          </Button>
+          <Button variant="secondary" onClick={() => setPreviewOpen(false)} disabled={isStartingCheckout}>
             Back to edit
           </Button>
         </div>

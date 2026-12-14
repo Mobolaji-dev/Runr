@@ -1,103 +1,59 @@
 import { useEffect, useState } from 'react'
 import { ArrowRight, Clock, Lock, MapPin, ShieldCheck } from 'lucide-react'
 import { Link } from 'react-router-dom'
-import AppLayout from '../../components/ui/AppLayout.jsx'
-import Avatar from '../../components/ui/Avatar.jsx'
-import CategoryIllustration from '../../components/ui/CategoryIllustration.jsx'
-import Icon from '../../components/ui/Icon.jsx'
-import StatusPill from '../../components/ui/StatusPill.jsx'
-import { DEMO_ERRANDS } from '../../data/demoErrands.js'
+import AppLayout from '../components/ui/AppLayout.jsx'
+import Avatar from '../components/ui/Avatar.jsx'
+import CategoryIllustration from '../components/ui/CategoryIllustration.jsx'
+import Icon from '../components/ui/Icon.jsx'
+import StatusPill from '../components/ui/StatusPill.jsx'
+import { fetchMyTasks } from '../api/tasksApi.js'
 import {
   ROUTES,
-  errandOffersPath,
   errandTrackPath,
-  runnerTrackPath,
-} from '../../routes.js'
-import { getCategoryLabel } from '../../utils/categoryLabels.js'
-import { formatDeadline } from '../../utils/formatDeadline.js'
-import { formatNaira } from '../../utils/formatNaira.js'
+} from '../routes.js'
+import { getCategoryLabel } from '../utils/categoryLabels.js'
+import { formatDeadline } from '../utils/formatDeadline.js'
+import { formatNaira } from '../utils/formatNaira.js'
+import { getErrorMessage } from '../utils/getErrorMessage.js'
 
 /**
- * My Errands screen focused strictly on detailed Active Errands (no Requesting/Running switcher pill).
- * Adapts automatically to the user's active profile mode (Runner vs Sender) and links directly
- * into the live tracking dashboard for each errand.
+ * Loads the signed-in user's posted errands and links to the live task details.
  */
 function MyErrandsPage() {
-  const [mode, setMode] = useState(() => {
-    try {
-      return window.localStorage.getItem('runr_preview_mode') || 'REQUESTING'
-    } catch {
-      return 'REQUESTING'
-    }
-  })
+  const [tasks, setTasks] = useState([])
+  const [isLoading, setIsLoading] = useState(true)
+  const [error, setError] = useState('')
 
   useEffect(() => {
-    function syncMode() {
-      try {
-        setMode(window.localStorage.getItem('runr_preview_mode') || 'REQUESTING')
-      } catch {
-        setMode('REQUESTING')
-      }
-    }
-    window.addEventListener('runr-mode-change', syncMode)
-    window.addEventListener('storage', syncMode)
-    return () => {
-      window.removeEventListener('runr-mode-change', syncMode)
-      window.removeEventListener('storage', syncMode)
-    }
+    const controller = new AbortController()
+    fetchMyTasks({ signal: controller.signal })
+      .then((response) => setTasks(Array.isArray(response?.items) ? response.items : []))
+      .catch((requestError) => {
+        if (!controller.signal.aborted) {
+          setError(getErrorMessage(requestError))
+        }
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setIsLoading(false)
+      })
+    return () => controller.abort()
   }, [])
 
-  const isRunning = mode === 'RUNNING'
-
-  const activeErrands = isRunning
-    ? [
-        {
-          ...DEMO_ERRANDS[0],
-          status: 'ACCEPTED',
-          your_role: 'RUNNER',
-          counterparty_name: 'Ayo A.',
-          counterparty_role: 'Sender',
-          payout_kobo: Math.round(DEMO_ERRANDS[0].price_kobo * 0.9),
-          escrow_note: 'Held safely in escrow · releases on confirmation',
-          next_action_label: 'Open runner tracking',
-          target_path: runnerTrackPath(DEMO_ERRANDS[0].id, 'amara'),
-        },
-        {
-          ...DEMO_ERRANDS[1],
-          status: 'SUBMITTED',
-          your_role: 'RUNNER',
-          counterparty_name: 'Chidi K.',
-          counterparty_role: 'Sender',
-          payout_kobo: Math.round(DEMO_ERRANDS[1].price_kobo * 0.9),
-          escrow_note: 'Marked delivered · waiting for sender confirmation',
-          next_action_label: 'View delivery status',
-          target_path: runnerTrackPath(DEMO_ERRANDS[1].id, 'amara'),
-        },
-      ]
-    : [
-        {
-          ...DEMO_ERRANDS[0],
-          status: 'ACCEPTED',
-          your_role: 'POSTER',
-          counterparty_name: 'Amara O.',
-          counterparty_role: 'Assigned runner',
-          payout_kobo: DEMO_ERRANDS[0].price_kobo,
-          escrow_note: 'Held in Novac escrow · runner is on the way',
-          next_action_label: 'Track parcel live',
-          target_path: errandTrackPath(DEMO_ERRANDS[0].id, 'amara'),
-        },
-        {
-          ...DEMO_ERRANDS[2],
-          status: 'OPEN',
-          your_role: 'POSTER',
-          counterparty_name: '2 runner offers',
-          counterparty_role: 'Waiting for your pick',
-          payout_kobo: DEMO_ERRANDS[2].price_kobo,
-          escrow_note: 'Open for offers · choose a verified runner',
-          next_action_label: 'Review offers',
-          target_path: errandOffersPath(DEMO_ERRANDS[2].id),
-        },
-      ]
+  const activeErrands = tasks.map((task) => ({
+    ...task,
+    counterparty_name: task.runner?.full_name || (task.status === 'OPEN' ? 'Waiting for runners' : 'No runner assigned'),
+    counterparty_role: task.runner ? 'Assigned runner' : 'Runner status',
+    payout_kobo: task.price_kobo,
+    escrow_note: task.status === 'PENDING_PAYMENT'
+      ? 'Draft · payment needed before it is published'
+      : task.status === 'OPEN'
+        ? 'Open for runner responses'
+        : task.status === 'SUBMITTED'
+          ? 'Done · waiting for your confirmation'
+          : 'Errand in progress',
+    next_action_label: task.status === 'OPEN' ? 'Review runner offers' : 'View errand details',
+    target_path: task.status === 'SUBMITTED' ? errandTrackPath(task.id) : `/errands/${task.id}`,
+  }))
 
   return (
     <AppLayout wide className="px-6 pt-4">
@@ -105,16 +61,14 @@ function MyErrandsPage() {
         <header className="space-y-1">
           <div className="flex items-center justify-between gap-3">
             <h1 className="font-bricolage text-[34px] leading-[38px] font-extrabold tracking-[-1.1px] text-ink">
-              Active errands
+              Your errands
             </h1>
             <span className="rounded-pill bg-tint-green px-3 py-1 text-[11px] leading-[16px] font-bold text-primary-link">
-              {activeErrands.length} active
+              {activeErrands.length} errands
             </span>
           </div>
           <p className="text-[13px] leading-[19px] font-medium text-muted">
-            {isRunning
-              ? 'Errands you accepted and are currently delivering around campus.'
-              : 'Your ongoing campus errands, escrow status, and live parcel tracking.'}
+            Your posted errands, payment status, and runner responses.
           </p>
         </header>
 
@@ -122,7 +76,11 @@ function MyErrandsPage() {
           aria-label="Active errands list"
           className="grid grid-cols-1 gap-3.5 lg:grid-cols-2 lg:gap-4"
         >
-          {activeErrands.map((errand) => {
+          {isLoading ? (
+            <p role="status" className="rounded-[15px] bg-surface p-4 text-small text-muted">Loading your errands…</p>
+          ) : error ? (
+            <p role="alert" className="rounded-[15px] bg-problem-tint p-4 text-small text-ink">{error}</p>
+          ) : activeErrands.length ? activeErrands.map((errand) => {
             const deadline = formatDeadline(errand.deadline)
               .replace(/^Due /, '')
               .replace(':00 ', ' ')
@@ -198,7 +156,7 @@ function MyErrandsPage() {
 
                     <div className="shrink-0 text-right">
                       <p className="text-[10.5px] font-medium text-muted">
-                        {isRunning ? 'Your payout' : 'Escrow amount'}
+                        Errand price
                       </p>
                       <p className="font-numbers text-[17px] leading-[21px] font-extrabold text-primary-link">
                         {formatNaira(errand.payout_kobo)}
@@ -217,7 +175,7 @@ function MyErrandsPage() {
                 </Link>
               </article>
             )
-          })}
+          }) : <p className="rounded-[15px] bg-surface p-4 text-small text-muted">You have no errands yet. Post an errand to get started.</p>}
         </section>
 
         <Link

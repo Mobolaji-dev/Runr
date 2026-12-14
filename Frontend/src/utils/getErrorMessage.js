@@ -10,6 +10,7 @@
  */
 export const ERROR_MESSAGES = {
   NOT_FOUND: "We couldn't find that errand.",
+  FORBIDDEN: 'You do not have permission to do that with this errand.',
   TASK_NOT_AVAILABLE: 'Someone else just accepted this errand.',
   PAYOUT_ACCOUNT_REQUIRED: 'Add a payout account first so you can be paid or refunded.',
   ACCOUNT_NOT_FOUND: "We couldn't find that account. Check the bank and number.",
@@ -39,10 +40,12 @@ export const FALLBACK_ERROR_MESSAGE = 'Something went wrong. Try again.'
 export function getErrorMessage(errorOrCode) {
   let code = null
   let retryAfterSeconds = null
+  let requestPath = ''
 
   if (typeof errorOrCode === 'string') {
     code = errorOrCode
   } else if (errorOrCode && typeof errorOrCode === 'object') {
+    if (typeof errorOrCode.path === 'string') requestPath = errorOrCode.path
     if (errorOrCode.error && typeof errorOrCode.error.code === 'string') {
       code = errorOrCode.error.code
       if (typeof errorOrCode.error.retry_after_seconds === 'number') {
@@ -55,6 +58,10 @@ export function getErrorMessage(errorOrCode) {
     if (retryAfterSeconds === null && typeof errorOrCode.retry_after_seconds === 'number') {
       retryAfterSeconds = errorOrCode.retry_after_seconds
     }
+  }
+
+  if (code === 'CONFLICT' && (requestPath.startsWith('/tasks') || requestPath.startsWith('/me/tasks'))) {
+    return 'This errand changed or is no longer available. Refresh and try again.'
   }
 
   if (code === 'RATE_LIMITED') {

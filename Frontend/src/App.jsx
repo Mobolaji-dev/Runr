@@ -9,23 +9,27 @@ import LoginPage from './pages/auth/LoginPage.jsx'
 import WelcomePage from './pages/auth/WelcomePage.jsx'
 import { ROUTES } from './routes.js'
 
-const HomePage = lazy(() => import('./pages/dashboard/HomePage.jsx'))
-const BrowsePage = lazy(() => import('./pages/dashboard/BrowsePage.jsx'))
-const GuestMarketplacePreview = lazy(() => import('./pages/dashboard/GuestMarketplacePreview.jsx'))
-const ProfilePage = lazy(() => import('./pages/account/ProfilePage.jsx'))
-const PayoutAccountPage = lazy(() => import('./pages/account/PayoutAccountPage.jsx'))
-const MyErrandsPage = lazy(() => import('./pages/errands/MyErrandsPage.jsx'))
-const PostErrandPage = lazy(() => import('./pages/errands/PostErrandPage.jsx'))
-const ErrandDetailPage = lazy(() => import('./pages/errands/ErrandDetailPage.jsx'))
-const ErrandOffersPage = lazy(() => import('./pages/errands/ErrandOffersPage.jsx'))
-const CounterofferPage = lazy(() => import('./pages/errands/CounterofferPage.jsx'))
-const ConfirmCounterofferPage = lazy(() => import('./pages/errands/ConfirmCounterofferPage.jsx'))
-const CounterofferSentPage = lazy(() => import('./pages/errands/CounterofferSentPage.jsx'))
-const AcceptanceSentPage = lazy(() => import('./pages/errands/AcceptanceSentPage.jsx'))
-const RunnerAssignedPage = lazy(() => import('./pages/errands/RunnerAssignedPage.jsx'))
-const EscrowPaymentPage = lazy(() => import('./pages/errands/EscrowPaymentPage.jsx'))
-const ErrandTrackingPage = lazy(() => import('./pages/errands/ErrandTrackingPage.jsx'))
-const RunnerTrackingPage = lazy(() => import('./pages/errands/RunnerTrackingPage.jsx'))
+const IntroPage = lazy(() => import('./pages/IntroPage.jsx'))
+const LoginPage = lazy(() => import('./pages/LoginPage.jsx'))
+const WelcomePage = lazy(() => import('./pages/WelcomePage.jsx'))
+const HomePage = lazy(() => import('./pages/HomePage.jsx'))
+const BrowsePage = lazy(() => import('./pages/BrowsePage.jsx'))
+const GuestMarketplacePreview = lazy(() => import('./pages/GuestMarketplacePreview.jsx'))
+const ProfilePage = lazy(() => import('./pages/ProfilePage.jsx'))
+const MyErrandsPage = lazy(() => import('./pages/MyErrandsPage.jsx'))
+const PostErrandPage = lazy(() => import('./pages/PostErrandPage.jsx'))
+const ErrandDetailPage = lazy(() => import('./pages/ErrandDetailPage.jsx'))
+const ErrandOffersPage = lazy(() => import('./pages/ErrandOffersPage.jsx'))
+const CounterofferPage = lazy(() => import('./pages/CounterofferPage.jsx'))
+const ConfirmCounterofferPage = lazy(() => import('./pages/ConfirmCounterofferPage.jsx'))
+const CounterofferSentPage = lazy(() => import('./pages/CounterofferSentPage.jsx'))
+const AcceptanceSentPage = lazy(() => import('./pages/AcceptanceSentPage.jsx'))
+const RunnerAssignedPage = lazy(() => import('./pages/RunnerAssignedPage.jsx'))
+const EscrowPaymentPage = lazy(() => import('./pages/EscrowPaymentPage.jsx'))
+const ErrandTrackingPage = lazy(() => import('./pages/ErrandTrackingPage.jsx'))
+const RunnerTrackingPage = lazy(() => import('./pages/RunnerTrackingPage.jsx'))
+const PayoutAccountPage = lazy(() => import('./pages/PayoutAccountPage.jsx'))
+const PaymentReturnPage = lazy(() => import('./pages/PaymentReturnPage.jsx'))
 const SignupEmailPage = lazy(() => import('./pages/signup/SignupEmailPage.jsx'))
 const SignupPasswordPage = lazy(() => import('./pages/signup/SignupPasswordPage.jsx'))
 const SignupNamePage = lazy(() => import('./pages/signup/SignupNamePage.jsx'))
@@ -65,6 +69,7 @@ function App() {
               <Route path="/errands/:id/track" element={<ErrandTrackingPage />} />
               <Route path="/errands/:id/run" element={<RunnerTrackingPage />} />
               <Route path={ROUTES.PAYOUT_ACCOUNT} element={<PayoutAccountPage />} />
+              <Route path={ROUTES.PAYMENT_RETURN} element={<PaymentReturnPage />} />
               <Route path="/errands/:id/counteroffer" element={<CounterofferPage />} />
               <Route path="/errands/:id/confirm-counteroffer" element={<ConfirmCounterofferPage />} />
               <Route path="/errands/:id/counteroffer-sent" element={<CounterofferSentPage />} />

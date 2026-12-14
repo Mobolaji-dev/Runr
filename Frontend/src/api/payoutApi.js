@@ -1,4 +1,3 @@
-import { isMockApiEnabled } from '../config/apiMode.js'
 import { getStoredUser, setStoredUser } from '../utils/authToken.js'
 import { apiClient } from './apiClient.js'
 
@@ -17,20 +16,10 @@ const NIGERIAN_BANKS = [
   { code: '232', name: 'Sterling Bank' },
 ]
 
-// In-memory sandbox override so payout setup & gate testing work smoothly during a dev session.
-let sandboxPayoutAccount = undefined
-
-function delay(ms) {
-  return new Promise((resolve) => window.setTimeout(resolve, ms))
-}
-
 /**
  * Returns the active user's saved payout account (or null if not set yet).
  */
 export function getSavedPayoutAccount() {
-  if (sandboxPayoutAccount !== undefined) {
-    return sandboxPayoutAccount
-  }
   const user = getStoredUser()
   if (user && user.has_payout_account && user.payout_account) {
     return user.payout_account
@@ -46,98 +35,42 @@ export function hasSavedPayoutAccount() {
 }
 
 /**
- * Dev/sandbox helper to clear the saved payout account so the runner gate can be tested easily.
- */
-export function clearSandboxPayoutAccount() {
-  sandboxPayoutAccount = null
-  const user = getStoredUser()
-  if (user) {
-    setStoredUser({ ...user, has_payout_account: false, payout_account: null })
-  }
-  if (typeof window !== 'undefined') {
-    window.dispatchEvent(new Event('runr-payout-change'))
-  }
-}
-
-/**
  * Loads supported Nigerian banks.
  * Backend contract: GET /banks -> [{ code, name }]
  */
 export async function fetchBanks() {
-  if (!isMockApiEnabled()) {
-    return apiClient.get('/banks')
-  }
-  await delay(150)
-  return NIGERIAN_BANKS
-}
-
-/**
- * Resolves a 10-digit NUBAN account number to the registered account holder name.
- * Backend contract: POST /me/payout-account/resolve { bank_code, account_number } -> { account_name }
- */
-export async function resolvePayoutAccount({ bankCode, accountNumber }) {
-  const digits = String(accountNumber || '').replace(/\D/g, '')
-  if (!bankCode || digits.length !== 10) {
-    throw {
-      status: 400,
-      code: 'VALIDATION_ERROR',
-      message: 'Select a bank and enter a 10-digit account number.',
-    }
-  }
-
-  if (!isMockApiEnabled()) {
-    return apiClient.post('/me/payout-account/resolve', {
-      bank_code: bankCode,
-      account_number: digits,
-    })
-  }
-
-  await delay(500)
-
-  // Allow testing the not-found state with 0000000000
-  if (digits === '0000000000') {
-    throw {
-      status: 400,
-      code: 'ACCOUNT_NOT_FOUND',
-      message: 'That account number didn’t match a bank account. Check the number and bank, then try again.',
-    }
-  }
-
-  const user = getStoredUser()
-  const baseName = user?.full_name ? user.full_name.toUpperCase() : 'AYO ADEYEMI'
-  return {
-    account_name: baseName,
-    bank_code: bankCode,
-    account_number: digits,
-  }
+  return apiClient.get('/banks')
 }
 
 /**
  * Saves the runner's verified payout account.
- * Backend contract: PUT /me/payout-account { bank_code, account_number, account_name, password? }
+ * Backend verifies the details through Novac, then returns the confirmed name and last four digits.
  */
-export async function savePayoutAccount({ bankCode, bankName, accountNumber, accountName, password }) {
+export async function savePayoutAccount({ bankCode, bankName, accountNumber }) {
   const digits = String(accountNumber || '').replace(/\D/g, '')
-
-  if (!isMockApiEnabled()) {
-    return apiClient.post('/me/payout-account', {
-      bank_code: bankCode,
-      account_number: digits,
-      account_name: accountName,
-      ...(password ? { password } : {}),
-    })
-  }
-
-  await delay(450)
-  const resolvedBank = NIGERIAN_BANKS.find((b) => b.code === bankCode)
-  const saved = {
+  const response = await apiClient.put('/me/payout-account', {
     bank_code: bankCode,
-    bank_name: bankName || resolvedBank?.name || 'Bank',
-    account_number_masked: `******${digits.slice(-4)}`,
-    account_name: accountName,
+    account_number: digits,
+  })
+  if (
+    !response ||
+    typeof response.account_name !== 'string' ||
+    typeof response.account_number_last4 !== 'string' ||
+    typeof response.bank_code !== 'string'
+  ) {
+    throw { status: 503, code: 'HTTP_ERROR', error: { code: 'HTTP_ERROR' } }
   }
+  return persistVerifiedPayoutAccount(response, bankName)
+}
 
-  sandboxPayoutAccount = saved
+function persistVerifiedPayoutAccount(response, bankName) {
+  const bank = NIGERIAN_BANKS.find((item) => item.code === response.bank_code)
+  const saved = {
+    bank_code: response.bank_code,
+    bank_name: bankName || bank?.name || 'Bank',
+    account_number_masked: `******${response.account_number_last4 || ''}`,
+    account_name: response.account_name,
+  }
   const user = getStoredUser()
   if (user) {
     setStoredUser({
