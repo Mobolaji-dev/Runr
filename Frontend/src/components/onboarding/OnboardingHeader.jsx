@@ -8,7 +8,7 @@ import LogoWordmark from '../ui/LogoWordmark.jsx'
 
 /**
  * Top bar for onboarding and login screens: back button, centred Runr wordmark,
- * and an optional Help button that opens a support sheet when contact info is configured.
+ * and an optional Help button that opens a support sheet.
  */
 function OnboardingHeader({ backTo, onBack, showHelp = false }) {
   const navigate = useNavigate()
@@ -16,7 +16,7 @@ function OnboardingHeader({ backTo, onBack, showHelp = false }) {
 
   const hasSupportEmail = Boolean(SUPPORT_CONTACT.email)
   const hasSupportWhatsapp = Boolean(SUPPORT_CONTACT.whatsapp)
-  const canShowHelp = showHelp && (hasSupportEmail || hasSupportWhatsapp)
+  const hasSupportLinks = hasSupportEmail || hasSupportWhatsapp
 
   function handleBackClick() {
     if (onBack) {
@@ -35,38 +35,42 @@ function OnboardingHeader({ backTo, onBack, showHelp = false }) {
 
   return (
     <>
-      <header className="flex min-h-tap items-center justify-between gap-2 py-2">
+      <header className="relative flex h-12 items-center justify-center">
         <button
           type="button"
           onClick={handleBackClick}
           aria-label="Back"
-          className="inline-flex min-h-tap min-w-tap items-center justify-center rounded-sm text-ink hover:bg-bg"
+          className="absolute left-0 inline-flex h-12 w-12 items-center justify-center rounded-sm text-ink hover:bg-bg"
         >
           <Icon icon={ChevronLeft} />
         </button>
 
-        <LogoWordmark tone="dark" />
+        <LogoWordmark tone="dark" size="header" />
 
-        {canShowHelp ? (
+        {showHelp && (
           <button
             type="button"
             onClick={() => setIsHelpOpen(true)}
-            className="inline-flex min-h-tap min-w-tap items-center justify-center rounded-sm px-2 text-body font-bold text-primary-link hover:underline"
+            className="absolute right-0 inline-flex h-12 min-w-[56px] items-center justify-end rounded-sm text-small font-medium text-primary-link hover:underline"
           >
             Help
           </button>
-        ) : (
-          <span className="min-w-tap" aria-hidden="true" />
         )}
       </header>
 
-      {canShowHelp && (
+      {showHelp && (
         <BottomSheet
           isOpen={isHelpOpen}
           onClose={() => setIsHelpOpen(false)}
           title="Need help?"
         >
           <div className="space-y-3">
+            {!hasSupportLinks && (
+              <p className="text-small text-muted">
+                Use your campus or personal email address to create your Runr account. You can also
+                preview open errands first using Continue as guest.
+              </p>
+            )}
             {hasSupportEmail && (
               <a
                 href={`mailto:${SUPPORT_CONTACT.email}`}

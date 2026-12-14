@@ -9,7 +9,7 @@ import { hasToken } from '../../utils/authToken.js'
 import { validateEmail } from '../../utils/validateEmail.js'
 
 const HEADLINE_PARTS = [
-  { text: "What's your " },
+  { text: 'What’s your', lineBreak: true },
   { text: 'email', highlight: true },
   { text: ' address?' },
 ]
@@ -70,6 +70,14 @@ function SignupEmailPage() {
       inputId={inputId}
       onSubmit={handleSubmit}
       nextDisabled={!validation.isValid}
+      footerLeft={
+        <Link
+          to={ROUTES.GUEST_PREVIEW}
+          className="inline-flex min-h-tap items-center text-small font-bold text-primary-link underline"
+        >
+          Continue as guest
+        </Link>
+      }
     >
       <Input
         id={inputId}

@@ -1,5 +1,6 @@
 /**
- * Horizontal scroll-snap quote strip displayed at the bottom of the welcome loader.
+ * Horizontal scroll-snap quote strip displayed at the bottom of the welcome loader
+ * matching Figma node 4:201 ("Street wisdom").
  * No autoplay; keyboard-focusable region with visible --primary-bright focus outline on dark background.
  */
 function QuoteCarousel({ quotes }) {
@@ -10,17 +11,21 @@ function QuoteCarousel({ quotes }) {
   const hasMultiple = quotes.length > 1
 
   return (
-    <section className="w-full" aria-label="Street wisdom">
-      <div className="mb-3 flex items-center justify-between gap-2 text-small">
-        <span className="font-bold text-on-inverse">Street wisdom</span>
-        {hasMultiple && <span className="text-on-inverse-muted">Swipe for more</span>}
+    <section className="w-full pt-3.5" aria-label="Street wisdom">
+      <div className="mb-3.5 flex items-center justify-between gap-2">
+        <span className="text-small font-bold text-bg">Street wisdom</span>
+        {hasMultiple && (
+          <span className="text-[12px] leading-[18px] font-medium text-primary-tint">
+            Swipe for more
+          </span>
+        )}
       </div>
 
       <div
         role="region"
         aria-label="Street wisdom"
         tabIndex={0}
-        className="flex snap-x snap-mandatory gap-3 overflow-x-auto rounded-md pb-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-bright"
+        className="-mx-6 flex snap-x snap-mandatory gap-3 overflow-x-auto px-6 pb-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-bright"
       >
         {quotes.map((quote, index) => {
           const text = typeof quote === 'string' ? quote : quote.text
@@ -29,9 +34,11 @@ function QuoteCarousel({ quotes }) {
           return (
             <blockquote
               key={key}
-              className="w-[85%] shrink-0 snap-start rounded-md border border-on-primary-border bg-on-primary-surface p-5 text-heading text-on-inverse"
+              className="flex min-h-[124px] w-[332px] max-w-[88%] shrink-0 snap-start items-center rounded-lg border border-primary-tint/20 bg-primary-tint/8 px-6 py-4"
             >
-              <p>“{text}”</p>
+              <p className="font-bricolage text-[26px] leading-[30px] font-extrabold tracking-[-0.45px] text-bg">
+                “{text}”
+              </p>
             </blockquote>
           )
         })}

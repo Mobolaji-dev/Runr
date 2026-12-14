@@ -11,7 +11,7 @@ import { validateEmail } from '../../utils/validateEmail.js'
 import { validatePassword } from '../../utils/validatePassword.js'
 
 const HEADLINE_PARTS = [
-  { text: 'Create your ' },
+  { text: 'Create your', lineBreak: true },
   { text: 'password', highlight: true },
 ]
 

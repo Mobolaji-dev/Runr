@@ -2,7 +2,7 @@ import { ArrowRight, Loader2 } from 'lucide-react'
 import Icon from '../ui/Icon.jsx'
 
 /**
- * 56px circular icon-only "next" button anchored at the bottom-right of sign-up steps.
+ * 52px circular icon-only "next" button anchored at the bottom-right of sign-up steps.
  * Kept icon-only per design decision #4, with descriptive aria-label text.
  */
 function StepNextButton({
@@ -24,12 +24,12 @@ function StepNextButton({
       aria-busy={isLoading || undefined}
       aria-label={isLoading ? 'Creating account' : 'Continue'}
       onClick={onClick}
-      className={`inline-flex h-next w-next items-center justify-center rounded-pill transition-colors duration-150 ease-out ${appearanceClasses}`}
+      className={`inline-flex h-[52px] w-[52px] items-center justify-center rounded-pill transition-colors duration-150 ease-out ${appearanceClasses}`}
     >
       {isLoading ? (
-        <Icon icon={Loader2} className="motion-safe:animate-spin" />
+        <Icon icon={Loader2} size={20} className="motion-safe:animate-spin" />
       ) : (
-        <Icon icon={ArrowRight} />
+        <Icon icon={ArrowRight} size={20} strokeWidth={2} />
       )}
     </button>
   )

@@ -170,9 +170,11 @@ function Input({
       onClick={() => setIsPasswordVisible((visible) => !visible)}
       aria-label={isPasswordVisible ? 'Hide password' : 'Show password'}
       aria-pressed={isPasswordVisible}
-      className="inline-flex min-h-tap min-w-tap shrink-0 items-center justify-center rounded-sm text-muted hover:text-ink"
+      className={`inline-flex min-h-tap min-w-tap shrink-0 items-center rounded-sm text-muted hover:text-ink ${
+        variant === 'underline' ? 'justify-end' : 'justify-center'
+      }`}
     >
-      <Icon icon={isPasswordVisible ? EyeOff : Eye} />
+      <Icon icon={isPasswordVisible ? EyeOff : Eye} size={variant === 'underline' ? 22 : 24} />
     </button>
   )
 
@@ -196,7 +198,7 @@ function Input({
   if (variant === 'underline') {
     const underlineBorderClass = hasError
       ? 'border-b-2 border-problem'
-      : 'border-b border-muted focus-within:border-b-2 focus-within:border-primary-link'
+      : 'border-b border-muted/80 focus-within:border-b-2 focus-within:border-primary-link'
 
     return (
       <div className={`w-full ${className}`.trim()}>
@@ -207,11 +209,11 @@ function Input({
         )}
 
         <div
-          className={`flex min-h-tap w-full items-center gap-3 pb-1 transition-colors duration-150 ease-out ${underlineBorderClass}`}
+          className={`flex min-h-[56px] w-full items-center gap-3 transition-colors duration-150 ease-out ${underlineBorderClass}`}
         >
           {leadingIcon && (
             <span className="shrink-0 text-muted" aria-hidden="true">
-              <Icon icon={leadingIcon} />
+              <Icon icon={leadingIcon} size={22} />
             </span>
           )}
 
@@ -224,7 +226,7 @@ function Input({
             disabled={disabled}
             aria-invalid={hasError || undefined}
             aria-describedby={ariaDescribedBy}
-            className="min-h-tap w-full min-w-0 flex-1 bg-transparent text-body text-ink placeholder:text-muted focus:outline-none"
+            className="min-h-[56px] w-full min-w-0 flex-1 bg-transparent text-body text-ink placeholder:text-muted focus:outline-none"
             {...rest}
             {...inputProps}
           />
@@ -247,20 +249,25 @@ function Input({
     return (
       <div className={`w-full ${className}`.trim()}>
         <div
-          className={`flex min-h-tap w-full items-center gap-3 rounded-md border px-3 py-2.5 transition-colors duration-150 ease-out ${cardBorderClass} ${cardBgClass}`}
+          className={`flex min-h-[76px] w-full items-center gap-3 rounded-md border py-2.5 pl-[14px] ${
+            type === 'password' ? 'pr-[10px]' : 'pr-4'
+          } transition-colors duration-150 ease-out ${cardBorderClass} ${cardBgClass}`}
         >
           {leadingIcon && (
             <span
-              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-sm bg-primary-tint text-ink"
+              className="flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-[10px] bg-primary-tint text-ink"
               aria-hidden="true"
             >
-              <Icon icon={leadingIcon} />
+              <Icon icon={leadingIcon} size={22} />
             </span>
           )}
 
           <div className="min-w-0 flex-1">
             {label && (
-              <label htmlFor={inputId} className="block text-small font-bold text-ink">
+              <label
+                htmlFor={inputId}
+                className="block text-[12px] leading-[16px] font-bold text-ink"
+              >
                 {label}
               </label>
             )}
@@ -271,7 +278,7 @@ function Input({
               disabled={disabled}
               aria-invalid={hasError || undefined}
               aria-describedby={ariaDescribedBy}
-              className="mt-0.5 w-full min-w-0 bg-transparent text-body text-ink placeholder:text-muted focus:outline-none"
+              className="mt-[3px] w-full min-w-0 bg-transparent text-body font-medium text-ink placeholder:text-muted focus:outline-none"
               {...rest}
               {...inputProps}
             />

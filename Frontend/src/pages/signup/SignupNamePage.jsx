@@ -11,7 +11,7 @@ import { validateFullName } from '../../utils/validateFullName.js'
 import { validatePassword } from '../../utils/validatePassword.js'
 
 const HEADLINE_PARTS = [
-  { text: 'What should we ' },
+  { text: 'What should we', lineBreak: true },
   { text: 'call you?', highlight: true },
 ]
 
@@ -72,9 +72,9 @@ function SignupNamePage() {
   }
 
   const comradePrefix = (
-    <span className="flex shrink-0 items-center gap-2 select-none" aria-hidden="true">
+    <span className="flex shrink-0 items-center gap-2.5 select-none" aria-hidden="true">
       <span className="text-body font-bold text-ink">Comrade</span>
-      <span className="text-body font-bold text-primary-link">/</span>
+      <span className="text-body font-medium text-primary-link">/</span>
     </span>
   )
 

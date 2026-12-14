@@ -1,3 +1,5 @@
+import { Fragment } from 'react'
+
 /**
  * Renders a display headline with selected phrase(s) highlighted in --primary-link.
  * When `htmlFor` is provided, wraps the text in a <label> inside the single <h1>
@@ -5,16 +7,18 @@
  */
 function HighlightedHeadline({ parts, htmlFor, className = '' }) {
   const content = parts.map((part, index) => (
-    <span
-      key={`${part.text}-${index}`}
-      className={part.highlight ? 'text-primary-link' : undefined}
-    >
-      {part.text}
-    </span>
+    <Fragment key={`${part.text}-${index}`}>
+      <span className={part.highlight ? 'text-primary-link' : undefined}>
+        {part.text}
+      </span>
+      {part.lineBreak && <br />}
+    </Fragment>
   ))
 
   return (
-    <h1 className={`text-display text-ink ${className}`.trim()}>
+    <h1
+      className={`font-body text-[44px] leading-[46px] font-bold tracking-[-1.65px] text-ink ${className}`.trim()}
+    >
       {htmlFor ? (
         <label htmlFor={htmlFor} className="cursor-text">
           {content}

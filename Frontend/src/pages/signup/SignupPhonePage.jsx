@@ -12,7 +12,7 @@ import { validateFullName } from '../../utils/validateFullName.js'
 import { validatePassword } from '../../utils/validatePassword.js'
 
 const HEADLINE_PARTS = [
-  { text: "What's your " },
+  { text: 'What’s your', lineBreak: true },
   { text: 'phone number', highlight: true },
   { text: '?' },
 ]

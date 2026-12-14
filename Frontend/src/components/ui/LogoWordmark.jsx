@@ -4,10 +4,14 @@
  */
 function LogoWordmark({ tone = 'dark', size = 'default', className = '' }) {
   const toneClass = tone === 'light' ? 'text-surface' : 'text-ink'
-  const sizeClass =
-    size === 'hero'
-      ? 'text-[38px] leading-[40px] tracking-[-1.5px]'
-      : 'text-title tracking-[-0.03em]'
+  let sizeClass = 'text-title tracking-[-0.03em]'
+  if (size === 'hero') {
+    sizeClass = 'text-[38px] leading-[40px] tracking-[-1.5px]'
+  } else if (size === 'header') {
+    sizeClass = 'text-[30px] leading-[36px] tracking-[-1.2px]'
+  } else if (size === 'welcome') {
+    sizeClass = 'text-[34px] leading-[40px] tracking-[-1.35px]'
+  }
 
   return (
     <span

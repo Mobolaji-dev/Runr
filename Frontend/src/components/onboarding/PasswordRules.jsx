@@ -2,7 +2,8 @@ import { Check } from 'lucide-react'
 import Icon from '../ui/Icon.jsx'
 
 /**
- * Displays live password rule checklist rows with both icon and text/SR status.
+ * Displays live password rule checklist rows matching Figma node 4:124.
+ * Uses both icon/marker and text/SR status so colour is never the only signal.
  */
 function PasswordRules({ hasMinLength, hasLetterAndNumber }) {
   const rules = [
@@ -16,15 +17,15 @@ function PasswordRules({ hasMinLength, hasLetterAndNumber }) {
         <li
           key={rule.id}
           className={`flex items-center gap-2 text-small ${
-            rule.met ? 'font-bold text-ink' : 'text-muted'
+            rule.met ? 'font-bold text-ink' : 'font-medium text-muted'
           }`}
         >
           {rule.met ? (
-            <Icon icon={Check} className="text-primary-link" />
+            <Icon icon={Check} size={16} strokeWidth={2} className="text-primary-link" />
           ) : (
             <span
               aria-hidden="true"
-              className="mx-1.5 inline-block h-3 w-3 shrink-0 rounded-pill border border-muted"
+              className="inline-block h-[6px] w-[6px] shrink-0 rounded-pill border border-muted"
             />
           )}
           <span>{rule.label}</span>

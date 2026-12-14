@@ -1,6 +1,6 @@
 import { ArrowRight } from 'lucide-react'
 import { Link, Navigate } from 'react-router-dom'
-import campusHero from '../assets/images/campus-hero.png'
+import campusHero from '../assets/images/campus-hero.jpg'
 import Button from '../components/ui/Button.jsx'
 import Icon from '../components/ui/Icon.jsx'
 import LogoWordmark from '../components/ui/LogoWordmark.jsx'
@@ -22,6 +22,9 @@ function IntroPage() {
         <div className="relative min-h-[58dvh] flex-1 overflow-hidden bg-sunken">
           <img
             src={campusHero}
+            width={780}
+            height={1040}
+            decoding="async"
             fetchPriority="high"
             alt="A student walking across campus carrying a parcel"
             className="h-full w-full object-cover object-top"

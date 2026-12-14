@@ -10,7 +10,8 @@ import { hasToken } from '../utils/authToken.js'
 import { validateEmail } from '../utils/validateEmail.js'
 
 /**
- * Login screen matching Runr___Log_in.png and Runr___Log_in___Incorrect_credentials.png.
+ * Login screen matching Figma nodes 4:234 ("Runr · Log in")
+ * and 4:285 ("Runr · Log in · Incorrect credentials").
  */
 function LoginPage() {
   const emailId = useId()
@@ -58,11 +59,11 @@ function LoginPage() {
 
   return (
     <div className="min-h-dvh bg-surface text-ink">
-      <div className="mx-auto flex min-h-dvh w-full max-w-app flex-col px-4 pt-2 pb-[calc(var(--space-6)+env(safe-area-inset-bottom))]">
+      <div className="mx-auto flex min-h-dvh w-full max-w-app flex-col px-6 pt-4 pb-[calc(var(--space-6)+env(safe-area-inset-bottom))]">
         <OnboardingHeader backTo={ROUTES.INTRO} showHelp={false} />
 
-        <main className="mt-8 flex flex-1 flex-col">
-          <h1 className="text-center text-display text-ink">
+        <main className="mt-[54px] flex flex-1 flex-col">
+          <h1 className="font-body text-center text-[44px] leading-[49px] font-bold tracking-[-1.7px] text-ink">
             Welcome back,
             <br />
             Comrade
@@ -71,9 +72,9 @@ function LoginPage() {
           <form
             onSubmit={handleSubmit}
             noValidate
-            className="mt-8 flex flex-1 flex-col justify-between gap-6"
+            className="mt-[44px] flex flex-1 flex-col justify-between gap-6"
           >
-            <div className="space-y-4">
+            <div className="space-y-3">
               <Input
                 id={emailId}
                 variant="card"
@@ -105,17 +106,18 @@ function LoginPage() {
               />
             </div>
 
-            <div className="space-y-3 pt-2">
+            <div className="space-y-2 pt-2">
               <Button
                 type="submit"
                 variant="primary"
                 disabled={!canSubmit}
                 isLoading={isSubmitting}
+                className="h-[52px] rounded-md"
               >
                 Log in
               </Button>
 
-              <p className="flex flex-wrap items-center justify-center gap-1 text-small text-muted">
+              <p className="flex min-h-[44px] flex-wrap items-center justify-center gap-1 text-small text-muted">
                 <span>New to Runr?</span>
                 <Link
                   to={ROUTES.SIGNUP_EMAIL}

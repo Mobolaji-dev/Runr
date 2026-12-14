@@ -7,6 +7,17 @@ import { getStoredUser, getToken, setStoredUser, setToken } from '../../utils/au
  */
 const MOCK_USERS_KEY = 'runr_mock_users'
 const MOCK_SESSION_KEY = 'runr_mock_session_user_id'
+const USE_MEMORY_SESSION = Boolean(import.meta.env.DEV)
+
+let memoryMockSessionUserId = ''
+
+if (USE_MEMORY_SESSION && typeof window !== 'undefined') {
+  try {
+    window.localStorage.removeItem(MOCK_SESSION_KEY)
+  } catch {
+    // Ignore storage errors in restricted modes.
+  }
+}
 
 // Precomputed SHA-256 and fallback digests for the seeded demo account so no plain password is stored.
 const SEEDED_DEMO_SHA256 = '008c70392e3abfbd0fa47bbc2ed96aa99bd49e159727fcba0f2e6abeb3a9d601'
@@ -122,10 +133,14 @@ export function setMockSession(userRecord) {
   setToken(token)
   setStoredUser(safeUser)
 
-  try {
-    window.localStorage.setItem(MOCK_SESSION_KEY, userRecord.id)
-  } catch {
-    // Ignore storage errors in restricted modes.
+  if (USE_MEMORY_SESSION) {
+    memoryMockSessionUserId = userRecord.id
+  } else {
+    try {
+      window.localStorage.setItem(MOCK_SESSION_KEY, userRecord.id)
+    } catch {
+      // Ignore storage errors in restricted modes.
+    }
   }
 
   return { token, user: safeUser }
@@ -137,7 +152,9 @@ export function getCurrentMockSessionUser() {
   }
 
   try {
-    const sessionUserId = window.localStorage.getItem(MOCK_SESSION_KEY)
+    const sessionUserId = USE_MEMORY_SESSION
+      ? memoryMockSessionUserId
+      : window.localStorage.getItem(MOCK_SESSION_KEY)
     const users = getMockUsers()
     if (sessionUserId) {
       const matched = users.find((user) => user.id === sessionUserId)
