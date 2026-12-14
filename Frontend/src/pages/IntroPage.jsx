@@ -1,46 +1,154 @@
-import { useState } from 'react'
-import { ArrowRight, Lock, ShieldCheck, Star } from 'lucide-react'
-import { Link, Navigate, useNavigate } from 'react-router-dom'
+import { useEffect, useRef, useState } from 'react'
+import { ArrowRight, Check, Eye, EyeOff, Loader2 } from 'lucide-react'
+import { Link, Navigate } from 'react-router-dom'
 import campusHero from '../assets/images/campus-hero.jpg'
-import Avatar from '../components/ui/Avatar.jsx'
+import DesktopShowcasePanel from '../components/onboarding/DesktopShowcasePanel.jsx'
 import Button from '../components/ui/Button.jsx'
 import Icon from '../components/ui/Icon.jsx'
 import LogoWordmark from '../components/ui/LogoWordmark.jsx'
+import { useSignup } from '../hooks/useSignup.js'
 import { useSignupFlow } from '../hooks/useSignupFlow.js'
 import { ROUTES } from '../routes.js'
 import { hasToken } from '../utils/authToken.js'
+import { normalizeNigerianPhone } from '../utils/normalizeNigerianPhone.js'
 import { validateEmail } from '../utils/validateEmail.js'
+import { validateFullName } from '../utils/validateFullName.js'
+import { validatePassword } from '../utils/validatePassword.js'
+
+const STEP_COPY = {
+  email: {
+    prefix: 'Welcome to ',
+    highlight: 'Runr',
+    suffix: '',
+    subtitle: 'Campus errands, escrow-backed',
+  },
+  password: {
+    prefix: 'Create a ',
+    highlight: 'password',
+    suffix: '',
+    subtitle: 'Keep your Runr account secure',
+  },
+  fullName: {
+    prefix: 'What’s your ',
+    highlight: 'full name',
+    suffix: '?',
+    subtitle: 'So students know who they’re dealing with',
+  },
+  phone: {
+    prefix: 'Add your ',
+    highlight: 'phone number',
+    suffix: '',
+    subtitle: 'Shared only after an errand is accepted',
+  },
+}
 
 /**
  * Intro landing screen:
- * - Mobile (< lg): matches Figma node 4:2 ("Runr intro").
- * - Desktop (lg+): clean minimalist 2-column split (no top navbar) with quick email start
- *   on the left and a dark angled Runr app showcase frame on the right.
+ * - Mobile (< lg): matches Figma node 4:2 ("Runr intro") and links into the 4-step mobile signup.
+ * - Desktop (lg+): minimalist Sana-inspired split with progressive inline signup — each completed
+ *   field collapses into a compact editable chip above while the next field fades in highlighted.
  */
 function IntroPage() {
-  const navigate = useNavigate()
-  const { setField } = useSignupFlow()
-  const [desktopEmail, setDesktopEmail] = useState('')
-  const [emailError, setEmailError] = useState('')
+  const { values, setField, resetFlow } = useSignupFlow()
+  const { isSubmitting, errorMessage, submitSignup, clearError } = useSignup({
+    onSuccessReset: resetFlow,
+  })
+
+  const [activeStep, setActiveStep] = useState('email')
+  const [stepError, setStepError] = useState('')
+  const [showPassword, setShowPassword] = useState(false)
+
+  const emailRef = useRef(null)
+  const passwordRef = useRef(null)
+  const nameRef = useRef(null)
+  const phoneRef = useRef(null)
+
+  useEffect(() => {
+    const refMap = {
+      email: emailRef,
+      password: passwordRef,
+      fullName: nameRef,
+      phone: phoneRef,
+    }
+    if (activeStep !== 'email') {
+      refMap[activeStep]?.current?.focus()
+    }
+  }, [activeStep])
 
   if (hasToken()) {
     return <Navigate to={ROUTES.HOME} replace />
   }
 
-  function handleDesktopEmailSubmit(event) {
+  function jumpToStep(step) {
+    setStepError('')
+    clearError()
+    setActiveStep(step)
+  }
+
+  function handleStepSubmit(event) {
     event.preventDefault()
-    const trimmed = desktopEmail.trim()
-    if (!trimmed) {
-      navigate(ROUTES.SIGNUP_EMAIL)
+    setStepError('')
+    clearError()
+
+    if (activeStep === 'email') {
+      const check = validateEmail(values.email)
+      if (!check.isValid) {
+        setStepError(check.error)
+        emailRef.current?.focus()
+        return
+      }
+      setActiveStep('password')
       return
     }
-    const validation = validateEmail(trimmed)
-    if (!validation.isValid) {
-      setEmailError(validation.error)
+
+    if (activeStep === 'password') {
+      const check = validatePassword(values.password)
+      if (!check.isValid) {
+        setStepError(check.error)
+        passwordRef.current?.focus()
+        return
+      }
+      setActiveStep('fullName')
       return
     }
-    setField('email', trimmed)
-    navigate(ROUTES.SIGNUP_PASSWORD)
+
+    if (activeStep === 'fullName') {
+      const check = validateFullName(values.fullName)
+      if (!check.isValid) {
+        setStepError(check.error)
+        nameRef.current?.focus()
+        return
+      }
+      setActiveStep('phone')
+      return
+    }
+
+    if (activeStep === 'phone') {
+      const check = normalizeNigerianPhone(values.phone)
+      if (!check.isValid) {
+        setStepError(check.error)
+        phoneRef.current?.focus()
+        return
+      }
+      if (!isSubmitting) {
+        submitSignup(values)
+      }
+    }
+  }
+
+  const stepIndex = ['email', 'password', 'fullName', 'phone'].indexOf(activeStep)
+  const copy = STEP_COPY[activeStep]
+  const activeError = stepError || errorMessage
+
+  const completedChips = []
+  if (stepIndex > 0 && values.email) {
+    completedChips.push({ step: 'email', label: 'Email', value: values.email })
+  }
+  if (stepIndex > 1 && values.password) {
+    completedChips.push({ step: 'password', label: 'Password', value: '••••••••' })
+  }
+  if (stepIndex > 2 && values.fullName) {
+    completedChips.push({ step: 'fullName', label: 'Name', value: values.fullName })
   }
 
   return (
@@ -104,7 +212,7 @@ function IntroPage() {
         </main>
       </div>
 
-      {/* Desktop layout (lg+) — minimalist Sana-inspired split (no navbar) */}
+      {/* Desktop layout (lg+) — minimalist split with progressive inline fade signup */}
       <div className="mx-auto hidden min-h-dvh w-full max-w-[1320px] flex-col justify-between px-10 py-7 lg:flex xl:px-14">
         {/* Minimal top-left brand mark only (no navbar) */}
         <header className="flex h-[32px] shrink-0 items-center">
@@ -120,196 +228,262 @@ function IntroPage() {
 
         {/* Main 2-column split */}
         <main className="my-auto grid h-[560px] max-h-[calc(100dvh-100px)] grid-cols-[minmax(0,44%)_1fr] items-center gap-10 xl:gap-14">
-          {/* Left minimalist auth entry column */}
-          <section className="mx-auto w-full max-w-[360px]">
-            <h1 className="font-bricolage text-[32px] leading-[38px] font-extrabold tracking-[-1px] text-ink xl:text-[36px] xl:leading-[42px]">
-              Welcome to Runr
-              <span className="block font-bold text-muted/65">
-                Campus errands, escrow-backed
-              </span>
-            </h1>
+          {/* Left progressive inline signup column */}
+          <section className="mx-auto w-full max-w-[372px]">
+            {/* Step heading fades smoothly when advancing */}
+            <div key={`heading-${activeStep}`} className="runr-pop-in">
+              {stepIndex > 0 && (
+                <p className="mb-2 text-[11px] font-bold tracking-[0.12em] uppercase text-primary-link">
+                  Step {stepIndex + 1} of 4
+                </p>
+              )}
+              <h1 className="font-bricolage text-[32px] leading-[38px] font-extrabold tracking-[-1px] text-ink xl:text-[36px] xl:leading-[42px]">
+                {copy.prefix}
+                <span className="text-primary-link">{copy.highlight}</span>
+                {copy.suffix}
+                <span className="block font-bold text-muted/65">{copy.subtitle}</span>
+              </h1>
+            </div>
 
-            <div className="mt-7 space-y-4">
-              <Link
-                to={ROUTES.LOGIN}
-                className="flex h-[44px] w-full items-center justify-center rounded-pill border border-line bg-surface px-4 text-[14px] font-bold text-ink transition-all duration-150 hover:border-ink/40 hover:bg-bg motion-safe:active:scale-[0.985] focus-visible:outline-2 focus-visible:outline-primary-link"
-              >
-                Log in to your account
-              </Link>
+            <div className="mt-6 space-y-4">
+              {/* Show Log in + "or" only on the initial email step */}
+              {activeStep === 'email' && (
+                <div className="runr-pop-in space-y-4">
+                  <Link
+                    to={ROUTES.LOGIN}
+                    className="flex h-[44px] w-full items-center justify-center rounded-pill border border-line bg-surface px-4 text-[14px] font-bold text-ink transition-all duration-150 hover:border-ink/40 hover:bg-bg motion-safe:active:scale-[0.985] focus-visible:outline-2 focus-visible:outline-primary-link"
+                  >
+                    Log in to your account
+                  </Link>
 
-              <div className="flex items-center gap-3 text-[12px] font-medium text-muted/75">
-                <span className="h-px flex-1 bg-line/70" />
-                <span>or</span>
-                <span className="h-px flex-1 bg-line/70" />
-              </div>
-
-              <form onSubmit={handleDesktopEmailSubmit} noValidate className="space-y-2.5">
-                <div>
-                  <label htmlFor="desktop-intro-email" className="sr-only">
-                    Email address
-                  </label>
-                  <input
-                    id="desktop-intro-email"
-                    type="email"
-                    value={desktopEmail}
-                    onChange={(event) => {
-                      setDesktopEmail(event.target.value)
-                      if (emailError) setEmailError('')
-                    }}
-                    placeholder="you@university.edu.ng"
-                    className={`h-[44px] w-full rounded-pill border bg-surface px-4 text-[14px] font-medium text-ink placeholder:text-muted/70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-link ${
-                      emailError ? 'border-problem' : 'border-ink/30 focus:border-ink'
-                    }`}
-                  />
-                  {emailError && (
-                    <p role="alert" className="mt-1.5 px-3 text-[12px] font-medium text-problem">
-                      {emailError}
-                    </p>
-                  )}
+                  <div className="flex items-center gap-3 text-[12px] font-medium text-muted/75">
+                    <span className="h-px flex-1 bg-line/70" />
+                    <span>or</span>
+                    <span className="h-px flex-1 bg-line/70" />
+                  </div>
                 </div>
+              )}
+
+              {/* Compact editable chips for already-completed fields */}
+              {completedChips.length > 0 && (
+                <div className="space-y-1.5" aria-label="Completed details">
+                  {completedChips.map((chip) => (
+                    <button
+                      key={chip.step}
+                      type="button"
+                      onClick={() => jumpToStep(chip.step)}
+                      className="runr-pop-in flex w-full items-center justify-between gap-3 rounded-[12px] border border-line/80 bg-bg/70 px-3.5 py-2 text-left text-[12.5px] transition-colors hover:border-primary-link hover:bg-tint-green/50 focus-visible:outline-2 focus-visible:outline-primary-link"
+                    >
+                      <span className="flex min-w-0 items-center gap-2">
+                        <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-primary-tint text-primary-link">
+                          <Icon icon={Check} size={11} strokeWidth={2.6} />
+                        </span>
+                        <span className="shrink-0 font-medium text-muted">{chip.label}</span>
+                        <span className="truncate font-bold text-ink">{chip.value}</span>
+                      </span>
+                      <span className="shrink-0 text-[11px] font-bold text-primary-link">Edit</span>
+                    </button>
+                  ))}
+                </div>
+              )}
+
+              {/* Active highlighted field with smooth fade transition */}
+              <form
+                key={`form-${activeStep}`}
+                onSubmit={handleStepSubmit}
+                noValidate
+                className="runr-pop-in space-y-3"
+              >
+                {activeStep === 'email' && (
+                  <div>
+                    <label htmlFor="desktop-intro-email" className="sr-only">
+                      Email address
+                    </label>
+                    <input
+                      ref={emailRef}
+                      id="desktop-intro-email"
+                      type="email"
+                      autoComplete="email"
+                      value={values.email}
+                      onChange={(event) => {
+                        setField('email', event.target.value)
+                        if (stepError) setStepError('')
+                      }}
+                      placeholder="you@university.edu.ng"
+                      className={`h-[44px] w-full rounded-pill border bg-surface px-4 text-[14px] font-medium text-ink placeholder:text-muted/70 transition-all focus:outline-none ${
+                        activeError
+                          ? 'border-problem ring-2 ring-problem/20'
+                          : 'border-ink/30 focus:border-primary-link focus:ring-2 focus:ring-primary/25'
+                      }`}
+                    />
+                  </div>
+                )}
+
+                {activeStep === 'password' && (
+                  <div>
+                    <label
+                      htmlFor="desktop-intro-password"
+                      className="mb-1.5 block text-[12px] font-bold text-primary-link"
+                    >
+                      Password (min. 8 characters)
+                    </label>
+                    <div className="relative">
+                      <input
+                        ref={passwordRef}
+                        id="desktop-intro-password"
+                        type={showPassword ? 'text' : 'password'}
+                        autoComplete="new-password"
+                        value={values.password}
+                        onChange={(event) => {
+                          setField('password', event.target.value)
+                          if (stepError) setStepError('')
+                        }}
+                        placeholder="Create a strong password"
+                        className={`h-[46px] w-full rounded-pill border bg-surface pr-11 pl-4 text-[14px] font-medium text-ink placeholder:text-muted/70 transition-all focus:outline-none ${
+                          activeError
+                            ? 'border-problem ring-2 ring-problem/20'
+                            : 'border-primary-link ring-2 ring-primary/20'
+                        }`}
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowPassword((prev) => !prev)}
+                        aria-label={showPassword ? 'Hide password' : 'Show password'}
+                        className="absolute top-1/2 right-3 -translate-y-1/2 rounded-full p-1.5 text-muted hover:text-ink"
+                      >
+                        <Icon icon={showPassword ? EyeOff : Eye} size={16} />
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                {activeStep === 'fullName' && (
+                  <div>
+                    <label
+                      htmlFor="desktop-intro-name"
+                      className="mb-1.5 block text-[12px] font-bold text-primary-link"
+                    >
+                      Full name
+                    </label>
+                    <input
+                      ref={nameRef}
+                      id="desktop-intro-name"
+                      type="text"
+                      autoComplete="name"
+                      value={values.fullName}
+                      onChange={(event) => {
+                        setField('fullName', event.target.value)
+                        if (stepError) setStepError('')
+                      }}
+                      placeholder="e.g. Ayo Adeyemi"
+                      className={`h-[46px] w-full rounded-pill border bg-surface px-4 text-[14px] font-medium text-ink placeholder:text-muted/70 transition-all focus:outline-none ${
+                        activeError
+                          ? 'border-problem ring-2 ring-problem/20'
+                          : 'border-primary-link ring-2 ring-primary/20'
+                      }`}
+                    />
+                  </div>
+                )}
+
+                {activeStep === 'phone' && (
+                  <div>
+                    <label
+                      htmlFor="desktop-intro-phone"
+                      className="mb-1.5 block text-[12px] font-bold text-primary-link"
+                    >
+                      Nigerian phone number
+                    </label>
+                    <div
+                      className={`flex h-[46px] items-center rounded-pill border bg-surface px-4 transition-all ${
+                        activeError
+                          ? 'border-problem ring-2 ring-problem/20'
+                          : 'border-primary-link ring-2 ring-primary/20'
+                      }`}
+                    >
+                      <span className="font-numbers mr-2 shrink-0 text-[14px] font-bold text-muted select-none">
+                        +234
+                      </span>
+                      <input
+                        ref={phoneRef}
+                        id="desktop-intro-phone"
+                        type="tel"
+                        inputMode="tel"
+                        autoComplete="tel"
+                        value={values.phone}
+                        onChange={(event) => {
+                          setField('phone', event.target.value)
+                          if (stepError) setStepError('')
+                          clearError()
+                        }}
+                        placeholder="803 123 4567"
+                        className="font-numbers h-full w-full bg-transparent text-[14px] font-medium text-ink placeholder:text-muted/70 focus:outline-none"
+                      />
+                    </div>
+                  </div>
+                )}
+
+                {activeError && (
+                  <p role="alert" className="px-3 text-[12px] font-medium text-problem">
+                    {activeError}
+                  </p>
+                )}
 
                 <button
                   type="submit"
-                  className="flex h-[44px] w-full cursor-pointer items-center justify-center rounded-pill bg-[#042312] px-4 text-[14px] font-bold text-white transition-all duration-150 hover:bg-[#0d3520] motion-safe:active:scale-[0.985] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-link"
+                  disabled={isSubmitting}
+                  className={`flex h-[45px] w-full cursor-pointer items-center justify-center gap-2 rounded-pill px-4 text-[14px] font-bold transition-all duration-150 motion-safe:active:scale-[0.985] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-link ${
+                    activeStep === 'phone'
+                      ? 'bg-primary text-on-primary hover:bg-primary-pressed'
+                      : 'bg-[#042312] text-white hover:bg-[#0d3520]'
+                  }`}
                 >
-                  Continue with email
+                  {isSubmitting ? (
+                    <>
+                      <Icon icon={Loader2} size={16} className="motion-safe:animate-spin" />
+                      <span>Creating account…</span>
+                    </>
+                  ) : activeStep === 'email' ? (
+                    <span>Continue with email</span>
+                  ) : activeStep === 'phone' ? (
+                    <span>Create account</span>
+                  ) : (
+                    <>
+                      <span>Continue</span>
+                      <Icon icon={ArrowRight} size={16} />
+                    </>
+                  )}
                 </button>
               </form>
 
-              <p className="pt-1 text-[12px] leading-[18px] text-muted/80">
-                Want to look around first?{' '}
-                <Link
-                  to={ROUTES.GUEST_PREVIEW}
-                  className="font-bold text-ink underline decoration-from-font hover:text-primary-link"
-                >
-                  Explore campus errands as guest
-                </Link>
-              </p>
+              <div className="flex items-center justify-between gap-2 pt-1 text-[12px] leading-[18px] text-muted/80">
+                {activeStep === 'email' ? (
+                  <p>
+                    Want to look around first?{' '}
+                    <Link
+                      to={ROUTES.GUEST_PREVIEW}
+                      className="font-bold text-ink underline decoration-from-font hover:text-primary-link"
+                    >
+                      Explore as guest
+                    </Link>
+                  </p>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const prev = ['email', 'password', 'fullName', 'phone'][stepIndex - 1]
+                      if (prev) jumpToStep(prev)
+                    }}
+                    className="font-bold text-muted hover:text-ink"
+                  >
+                    ← Back
+                  </button>
+                )}
+              </div>
             </div>
           </section>
 
-          {/* Right dark showcase frame with angled live Runr app preview */}
-          <div className="relative h-full min-w-0 overflow-hidden rounded-[22px] bg-[#0b1510] shadow-[0_24px_60px_rgba(4,35,18,0.16)]">
-            {/* Subtle radial emerald highlight inside the dark frame */}
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute -top-20 -right-16 h-[320px] w-[320px] rounded-full bg-primary/15 blur-3xl"
-            />
-
-            {/* Angled laptop/app window frame */}
-            <div className="absolute top-[36px] right-[-36px] bottom-[-28px] left-[42px] overflow-hidden rounded-tl-[18px] border border-white/12 bg-[#101c16] shadow-2xl [transform:perspective(1200px)_rotateY(-9deg)_rotateX(3deg)]">
-              {/* Mock app top window bar */}
-              <div className="flex h-9 items-center justify-between border-b border-white/8 bg-[#0c1611] px-4">
-                <div className="flex items-center gap-1.5">
-                  <span className="h-2.5 w-2.5 rounded-full bg-white/15" />
-                  <span className="h-2.5 w-2.5 rounded-full bg-white/15" />
-                  <span className="h-2.5 w-2.5 rounded-full bg-white/15" />
-                </div>
-                <span className="text-[10.5px] font-medium text-white/45">
-                  runr · campus workspace
-                </span>
-                <span className="w-10" />
-              </div>
-
-              {/* Mock app interior: mini sidebar + dark dashboard cards */}
-              <div className="grid h-[calc(100%-36px)] grid-cols-[132px_1fr]">
-                {/* Mini sidebar */}
-                <div className="border-r border-white/8 bg-[#0c1711] p-3 text-[11px]">
-                  <p className="font-bricolage px-2 text-[15px] font-extrabold text-white">Runr</p>
-                  <div className="mt-4 space-y-1 text-white/55">
-                    <div className="rounded-[7px] bg-[#1a3425] px-2.5 py-1.5 font-bold text-primary-bright">
-                      Market
-                    </div>
-                    <div className="px-2.5 py-1.5">Browse</div>
-                    <div className="px-2.5 py-1.5">My errands</div>
-                    <div className="px-2.5 py-1.5">Payouts</div>
-                  </div>
-                  <div className="mt-6 border-t border-white/8 pt-3 text-[10px] text-white/45">
-                    <p className="px-2 font-bold uppercase tracking-wider text-white/35">Status</p>
-                    <div className="mt-2 flex items-center gap-1.5 px-2 text-primary-bright">
-                      <span className="h-1.5 w-1.5 rounded-full bg-primary" />
-                      <span>Escrow active</span>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Main preview cards */}
-                <div className="p-6">
-                  <p className="font-bricolage text-[20px] leading-[24px] font-bold text-white">
-                    Welcome, Comrade
-                  </p>
-                  <p className="mt-0.5 text-[13px] font-medium text-white/45">
-                    What do you need handled on campus today?
-                  </p>
-
-                  <div className="mt-5 grid grid-cols-3 gap-3.5">
-                    {/* Card 1: Campus parcel photo card */}
-                    <div className="flex flex-col justify-between rounded-[14px] border border-white/10 bg-[#182920] p-3">
-                      <p className="text-[11px] leading-[15px] font-bold text-white">
-                        Pick up a parcel from Main Gate
-                      </p>
-                      <div className="relative my-3 h-[118px] overflow-hidden rounded-[10px]">
-                        <img
-                          src={campusHero}
-                          width={780}
-                          height={1040}
-                          decoding="async"
-                          alt=""
-                          className="absolute inset-0 h-full w-full object-cover object-top"
-                        />
-                      </div>
-                      <div className="flex items-center justify-between text-[10.5px]">
-                        <span className="font-numbers font-bold text-primary-bright">₦2,000</span>
-                        <span className="text-white/50">Moremi Hall</span>
-                      </div>
-                    </div>
-
-                    {/* Card 2: Emerald escrow card */}
-                    <div className="flex flex-col justify-between rounded-[14px] border border-primary/30 bg-[#132b1e] p-3">
-                      <p className="text-[11px] leading-[15px] font-bold text-white">
-                        Protected by Novac escrow
-                      </p>
-                      <div className="my-3 flex h-[118px] flex-col justify-between rounded-[10px] bg-primary p-3 text-on-primary">
-                        <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-on-primary/15">
-                          <Icon icon={Lock} size={13} strokeWidth={2.4} />
-                        </span>
-                        <div>
-                          <p className="font-numbers text-[18px] leading-none font-extrabold">
-                            ₦2,500
-                          </p>
-                          <p className="mt-1 text-[9.5px] leading-[12px] font-bold opacity-80">
-                            Held until both parties confirm
-                          </p>
-                        </div>
-                      </div>
-                      <div className="flex items-center gap-1 text-[10.5px] font-medium text-primary-bright">
-                        <Icon icon={ShieldCheck} size={12} />
-                        <span>Zero blind pay</span>
-                      </div>
-                    </div>
-
-                    {/* Card 3: Verified runner card */}
-                    <div className="flex flex-col justify-between rounded-[14px] border border-white/10 bg-[#17211d] p-3">
-                      <p className="text-[11px] leading-[15px] font-bold text-white">
-                        Verified runners near you
-                      </p>
-                      <div className="my-3 flex h-[118px] flex-col items-center justify-center gap-2 rounded-[10px] bg-white/5 p-2 text-center">
-                        <Avatar name="Amara O." size="md" className="h-12 w-12" alt="" />
-                        <div>
-                          <p className="text-[11.5px] font-bold text-white">Amara O.</p>
-                          <p className="mt-0.5 inline-flex items-center gap-0.5 text-[10px] font-bold text-amber-300">
-                            <Star size={10} className="fill-amber-400 text-amber-400" />
-                            <span className="font-numbers">4.9</span>
-                          </p>
-                        </div>
-                      </div>
-                      <span className="text-[10.5px] text-white/50">0.4 km away</span>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
+          {/* Right dark showcase frame */}
+          <DesktopShowcasePanel />
         </main>
 
         <div className="h-[12px] shrink-0" aria-hidden="true" />
