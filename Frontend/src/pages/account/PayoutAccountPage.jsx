@@ -5,13 +5,13 @@ import {
   fetchBanks,
   getSavedPayoutAccount,
   savePayoutAccount,
-} from '../api/payoutApi.js'
-import AppLayout from '../components/ui/AppLayout.jsx'
-import Button from '../components/ui/Button.jsx'
-import Icon from '../components/ui/Icon.jsx'
-import { useToast } from '../hooks/useToast.js'
-import { ROUTES } from '../routes.js'
-import { getErrorMessage } from '../utils/getErrorMessage.js'
+} from '../../api/payoutApi.js'
+import AppLayout from '../../components/ui/AppLayout.jsx'
+import Button from '../../components/ui/Button.jsx'
+import Icon from '../../components/ui/Icon.jsx'
+import { useToast } from '../../hooks/useToast.js'
+import { ROUTES } from '../../routes.js'
+import { getErrorMessage } from '../../utils/getErrorMessage.js'
 
 /**
  * Payout account setup screen (Screen Spec S10 & runr_design.md Section 5.6).

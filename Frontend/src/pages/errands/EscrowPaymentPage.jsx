@@ -1,10 +1,10 @@
 import { useState } from 'react'
 import { useParams } from 'react-router-dom'
-import { startTaskCheckout } from '../api/paymentsApi.js'
-import AppLayout from '../components/ui/AppLayout.jsx'
-import Button from '../components/ui/Button.jsx'
-import { ROUTES } from '../routes.js'
-import { getErrorMessage } from '../utils/getErrorMessage.js'
+import { startTaskCheckout } from '../../api/paymentsApi.js'
+import AppLayout from '../../components/ui/AppLayout.jsx'
+import Button from '../../components/ui/Button.jsx'
+import { ROUTES } from '../../routes.js'
+import { getErrorMessage } from '../../utils/getErrorMessage.js'
 
 function EscrowPaymentPage() {
   const { id } = useParams()

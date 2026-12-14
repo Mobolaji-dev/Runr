@@ -1,12 +1,12 @@
 import { useEffect, useState } from 'react'
 import { ArrowLeft, Clock } from 'lucide-react'
 import { Link, useParams } from 'react-router-dom'
-import { fetchTask } from '../api/tasksApi.js'
-import AppLayout from '../components/ui/AppLayout.jsx'
-import Button from '../components/ui/Button.jsx'
-import Icon from '../components/ui/Icon.jsx'
-import { ROUTES } from '../routes.js'
-import { formatNaira } from '../utils/formatNaira.js'
+import { fetchTask } from '../../api/tasksApi.js'
+import AppLayout from '../../components/ui/AppLayout.jsx'
+import Button from '../../components/ui/Button.jsx'
+import Icon from '../../components/ui/Icon.jsx'
+import { ROUTES } from '../../routes.js'
+import { formatNaira } from '../../utils/formatNaira.js'
 
 /**
  * Acceptance sent screen matching Figma node 40:2233 ("Runr · Acceptance sent").
