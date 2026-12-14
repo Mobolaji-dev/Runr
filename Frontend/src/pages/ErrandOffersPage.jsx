@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import { Check } from 'lucide-react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { ArrowLeft, Check, X } from 'lucide-react'
+import { useNavigate, useParams } from 'react-router-dom'
 import AppLayout from '../components/ui/AppLayout.jsx'
 import Avatar from '../components/ui/Avatar.jsx'
 import Button from '../components/ui/Button.jsx'
@@ -37,19 +37,39 @@ function ErrandOffersPage() {
     navigate(runnerAssignedPath(errand.id, offer.id))
   }
 
+  function handleGoBack() {
+    if (window.history.length > 1) {
+      navigate(-1)
+      return
+    }
+    navigate(ROUTES.MY_ERRANDS)
+  }
+
   return (
     <AppLayout hideNav className="px-6 pt-3 pb-10">
       <div className="space-y-4">
         <header className="flex h-[44px] items-center justify-between gap-2">
-          <Link
-            to={ROUTES.MY_ERRANDS}
-            className="inline-flex min-h-tap items-center text-[13px] leading-[18px] font-bold text-muted hover:text-ink focus-visible:outline-2 focus-visible:outline-primary-link"
+          <button
+            type="button"
+            onClick={handleGoBack}
+            className="inline-flex min-h-tap items-center gap-[7px] text-[13px] leading-[18px] font-bold text-ink hover:text-primary-link focus-visible:outline-2 focus-visible:outline-primary-link"
           >
-            My errands
-          </Link>
-          <span className="rounded-pill bg-tint-green px-2.5 py-1 text-[11px] leading-[15px] font-bold text-primary-link">
-            Requesting mode
-          </span>
+            <Icon icon={ArrowLeft} size={18} strokeWidth={2} />
+            <span>Back</span>
+          </button>
+          <div className="flex items-center gap-2">
+            <span className="rounded-pill bg-tint-green px-2.5 py-1 text-[11px] leading-[15px] font-bold text-primary-link">
+              Requesting mode
+            </span>
+            <button
+              type="button"
+              onClick={() => navigate(ROUTES.MY_ERRANDS)}
+              aria-label="Close runner offers"
+              className="inline-flex h-10 w-10 items-center justify-center rounded-pill border border-line bg-surface text-ink transition-colors hover:bg-tint-green focus-visible:outline-2 focus-visible:outline-primary-link"
+            >
+              <Icon icon={X} size={18} strokeWidth={2} />
+            </button>
+          </div>
         </header>
 
         <div className="space-y-1.5">
