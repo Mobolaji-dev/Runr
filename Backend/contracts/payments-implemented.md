@@ -5,7 +5,7 @@ This document describes the Novac-backed payment and payout routes currently imp
 ## Payment flow
 
 1. The poster creates a task with `POST /tasks`. It stays `PENDING_PAYMENT` and is not visible in the open feed.
-2. The poster calls `POST /tasks/{task_id}/payment/checkout`. Runr saves a payment reference before calling Novac, then returns its URL and transaction reference. If the provider call times out, retry the same endpoint to resume the same reference.
+2. The poster calls `POST /tasks/{task_id}/payment/checkout`. Runr saves a payment reference before calling Novac, then returns its URL and transaction reference. If the provider call times out, retry the same endpoint after the in-progress checkout lease expires (about 60 seconds) to resume the same reference. Concurrent callers receive `409` while that reference is being prepared; they do not submit duplicate initiate requests.
 3. After Novac redirects the user back to `NOVAC_CHECKOUT_REDIRECT_URL`, the frontend calls `POST /tasks/{task_id}/payment/verify` with the returned reference. Runr asks Novac to verify the reference and checks its status, reference, NGN currency, and amount.
 4. Only a verified successful payment changes the task to `OPEN`. Runr writes a balanced ledger journal with a credit to `TASK_HOLD` and a debit to `NOVAC_CLEARING`.
 
@@ -54,7 +54,7 @@ Requires the task poster's bearer token. The reference must belong to a payment 
 }
 ```
 
-If Novac reports a pending transaction, the same shape is returned with `payment_status: "PENDING"`, `task_status: "PENDING_PAYMENT"`, and `ledger_status: null`. If Novac returns `status: false`, or the transaction status is `failed`, `cancelled`, or `abandoned`, the attempt becomes `FAILED`; the poster can then start a new checkout attempt. `transaction_reference` must be 16–50 characters.
+If Novac reports a pending transaction, the same shape is returned with `payment_status: "PENDING"`, `task_status: "PENDING_PAYMENT"`, and `ledger_status: null`. If the payment is already successful and the task has since been completed, `ledger_status` is `RELEASED`; otherwise a successful payment reports `HELD`. If Novac returns `status: false`, or the transaction status is `failed`, `cancelled`, or `abandoned`, the attempt becomes `FAILED`; the poster can then start a new checkout attempt. `transaction_reference` must be 16–50 characters.
 
 ## `POST /tasks/{task_id}/release`
 
@@ -76,7 +76,7 @@ No request body.
 }
 ```
 
-The transfer reference is generated and retained by Runr. A newly logged transfer normally returns `PROCESSING`; Runr does not treat that as paid. If Novac returns an immediate success, Runr returns `SUCCESSFUL` and finalizes the ledger. A definitive provider rejection returns `FAILED`. An uncertain timeout returns HTTP 503 and leaves the reference pending; verify it before retrying. Repeating the release while a payout is pending, processing, or successful returns that existing payout.
+The transfer reference is generated and retained by Runr. A newly logged transfer normally returns `PROCESSING`; Runr does not treat that as paid. If Novac returns an immediate success, Runr returns `SUCCESSFUL` and finalizes the ledger. A definitive provider rejection returns `FAILED`. An uncertain timeout returns HTTP 503 and leaves the reference pending; verify it before retrying. Repeating the release while a payout is pending, processing, or successful returns that existing payout. Novac may omit amount and currency from a non-final `pending` initiation acknowledgement; if present they are checked, while successful responses must include a matching amount.
 
 `200 OK` may also return the same response fields with `status: "SUCCESSFUL"` or `status: "FAILED"`. An existing unresolved attempt may return `status: "PENDING"` and `message: null`.
 
@@ -98,7 +98,7 @@ Requires the runner's bearer token. The account is verified through Novac before
 
 ```json
 {
-  "bank_code": "000013",
+  "bank_code": "044",
   "account_name": "Tobi Adebayo",
   "account_number_last4": "6789"
 }
