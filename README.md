@@ -73,3 +73,19 @@ npm run dev
 | Escrow Checkout | `/errands/:id/pay` | `escrowApi.js` | `POST /tasks/:id/pay` — `{ runner_id, price_kobo }` → `{ task, payment }` |
 | Sender Tracking | `/errands/:id/track` | `escrowApi.js`, `reviewsApi.js` | `GET /tasks/:id` (polled) <br>`POST /tasks/:id/confirm` (releases escrow) <br>`POST /tasks/:id/report` — `{ reason_code, details }` <br>`POST /tasks/:id/rating` — `{ runner_id, rating }` (1–5 stars, no comment) <br>`POST /tasks/:id/tip` — `{ runner_id, tip_kobo }` (separate payment) |
 | Runner Tracking | `/errands/:id/run` | `escrowApi.js`, `reviewsApi.js` | `GET /tasks/:id` (polled) <br>`POST /tasks/:id/submit` (marks delivered) <br>`POST /tasks/:id/report` — `{ reason_code, details }` <br>`POST /tasks/:id/sender-rating` — `{ sender_name, rating }` (1–5 stars, no comment) |
+
+---
+
+## Cleanup Checklist (Remove After Backend Wiring)
+
+Once the live backend and Novac integration are connected, remove these temporary frontend items:
+
+1. **Remove the Requesting / Running (Runner vs Errand) mode switchers permanently:**
+   - Remove the `Active mode` switcher in `Frontend/src/components/ui/DesktopSidebar.jsx`, the mode toggle in `Frontend/src/pages/account/ProfilePage.jsx`, and all `runr_preview_mode` / `runr-mode-change` local preview listeners once backend-driven roles/actions replace them.
+2. **Remove all `novac_sandbox` / Sandbox UI labels, dropdowns, and test helpers:**
+   - Strip all `Novac Sandbox` / `novac_sandbox` badges, simulation labels, and sandbox buttons across `EscrowPaymentPage.jsx`, `ErrandTrackingPage.jsx`, `RunnerTrackingPage.jsx`, `ConfirmCounterofferPage.jsx`, and `escrowApi.js`.
+   - Remove the dev `Remove (test)` payout button in `PayoutAccountPage.jsx` and the `0000000000` mock trigger in `payoutApi.js`.
+3. **Remove all frontend mock data & local demo stores:**
+   - Delete `Frontend/src/api/mocks/` and `Frontend/src/data/demoErrands.js`.
+   - Remove in-memory sandbox stores/maps (`SANDBOX_STORE` in `escrowApi.js`, `RUNNER_RATINGS` / `SENDER_RATINGS` in `reviewsApi.js`, `NIGERIAN_BANKS` / `sandboxPayoutAccount` in `payoutApi.js`, and dummy student SVG fallbacks in `Avatar.jsx` once real user avatars are returned).
+   - Remove `Frontend/src/pages/dev/ComponentGalleryPage.jsx` and its `/dev/components` route if not needed in production.
