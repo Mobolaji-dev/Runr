@@ -34,6 +34,7 @@ def upgrade() -> None:
         sa.Column("amount_kobo", sa.Integer(), nullable=False),
         sa.Column("status", payment_status, nullable=False),
         sa.Column("checkout_url", sa.Text(), nullable=True),
+        sa.Column("checkout_started_at", sa.DateTime(timezone=True), server_default=sa.func.now(), nullable=False),
         sa.Column("paid_at", sa.DateTime(timezone=True), nullable=True),
         sa.Column("created_at", sa.DateTime(timezone=True), server_default=sa.func.now(), nullable=False),
         sa.ForeignKeyConstraint(["task_id"], ["tasks.id"]),
