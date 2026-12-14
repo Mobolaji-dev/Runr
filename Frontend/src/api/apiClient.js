@@ -1,6 +1,25 @@
 import { getToken } from '../utils/authToken.js'
 
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || ''
+const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000').replace(/\/$/, '')
+
+function normalizeFieldErrors(fields) {
+  if (Array.isArray(fields)) {
+    return fields.reduce((result, entry) => {
+      if (entry && typeof entry.field === 'string' && typeof entry.message === 'string') {
+        result[entry.field] = entry.message
+      }
+      return result
+    }, {})
+  }
+
+  if (!fields || typeof fields !== 'object') return undefined
+  return Object.fromEntries(
+    Object.entries(fields).map(([field, value]) => [
+      field,
+      typeof value === 'string' ? value : value && typeof value.message === 'string' ? value.message : String(value),
+    ]),
+  )
+}
 
 /**
  * Shared HTTP client for Runr API requests.
@@ -50,6 +69,7 @@ async function request(path, { method = 'GET', body, includeAuth = true, signal 
     const apiError = payload && typeof payload.error === 'object' ? payload.error : {}
     const fallbackCode = response.status >= 500 ? 'SERVER_ERROR' : 'UNKNOWN_ERROR'
     const code = typeof apiError.code === 'string' ? apiError.code : fallbackCode
+    const fields = normalizeFieldErrors(apiError.fields)
     const requestId = response.headers ? response.headers.get('x-request-id') : null
 
     throw {
@@ -60,10 +80,11 @@ async function request(path, { method = 'GET', body, includeAuth = true, signal 
         typeof apiError.retry_after_seconds === 'number'
           ? apiError.retry_after_seconds
           : undefined,
-      fields: apiError.fields && typeof apiError.fields === 'object' ? apiError.fields : undefined,
+      fields,
       error: {
         ...apiError,
         code,
+        fields,
       },
     }
   }
