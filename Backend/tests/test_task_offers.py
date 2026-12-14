@@ -14,6 +14,9 @@ class FakeSession:
     async def commit(self) -> None:
         return None
 
+    async def scalar(self, _statement: object) -> None:
+        return None
+
 
 class FakeTaskRepository:
     def __init__(self, task: Task, offers: list[TaskOffer] | None = None) -> None:
