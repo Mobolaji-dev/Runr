@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
 import {
-  AlertTriangle,
   ArrowLeft,
   ArrowRightLeft,
   Info,
@@ -14,7 +13,6 @@ import {
   confirmDeliveryAndRelease,
   fetchErrandTracking,
   markRunnerCompleted,
-  reportTrackingProblem,
 } from '../api/escrowApi.js'
 import { getTaskSenderRating, submitSenderRating } from '../api/reviewsApi.js'
 import AppLayout from '../components/ui/AppLayout.jsx'
@@ -61,10 +59,7 @@ function RunnerTrackingPage() {
   const [isLoading, setIsLoading] = useState(true)
   const [isSubmittingDone, setIsSubmittingDone] = useState(false)
   const [isSimulatingSender, setIsSimulatingSender] = useState(false)
-  const [isReporting, setIsReporting] = useState(false)
   const [isDoneSheetOpen, setDoneSheetOpen] = useState(false)
-  const [isReportSheetOpen, setReportSheetOpen] = useState(false)
-  const [reportReason, setReportReason] = useState('')
   const [selectedStars, setSelectedStars] = useState(0)
   const [submittedStars, setSubmittedStars] = useState(() => getTaskSenderRating(id))
   const [isSubmittingRating, setIsSubmittingRating] = useState(false)
@@ -126,24 +121,6 @@ function RunnerTrackingPage() {
     }
   }
 
-  async function handleReportSubmit(event) {
-    event.preventDefault()
-    if (isReporting || !task || !reportReason.trim()) return
-    setIsReporting(true)
-    try {
-      const updated = await reportTrackingProblem({
-        taskId: task.id,
-        reason: reportReason.trim(),
-      })
-      setTask(updated)
-      setReportSheetOpen(false)
-      setReportReason('')
-      showToast('Problem reported. Release paused.')
-    } finally {
-      setIsReporting(false)
-    }
-  }
-
   async function handleSubmitSenderRating() {
     if (isSubmittingRating || !task || selectedStars < 1) return
     setIsSubmittingRating(true)
@@ -180,13 +157,12 @@ function RunnerTrackingPage() {
   const runnerConfirmed = Boolean(
     task.runner_confirmed_at || task.status === 'SUBMITTED' || task.status === 'COMPLETED',
   )
-  const senderConfirmed = Boolean(task.sender_confirmed_at || task.status === 'COMPLETED')
-  const isCompleted = task.status === 'COMPLETED' && task.payout_status === 'SUCCESS'
+  const isCompleted = task.status === 'COMPLETED' && task.payout_status === 'SUCCESSFUL'
   const isDisputed = task.status === 'DISPUTED'
 
   let nextStepText = `Pick up at ${task.meeting_point}, drop off at ${task.dropoff_point}, then mark delivered.`
   if (task.status === 'SUBMITTED') {
-    nextStepText = `Waiting for the sender to confirm. Your ${formatNaira(task.runner_receives_kobo)} auto-releases in 24 hours if they take no action.`
+    nextStepText = `Waiting for the sender to confirm. Your ${formatNaira(task.runner_receives_kobo)} payout will be started after confirmation.`
   } else if (isCompleted) {
     nextStepText = `Confirmed by both sides! ${formatNaira(task.runner_receives_kobo)} is on its way to your payout account ending 1234.`
   } else if (isDisputed) {
@@ -456,16 +432,6 @@ function RunnerTrackingPage() {
           )}
         </section>
 
-        {!isCompleted && !isDisputed && (
-          <Button
-            type="button"
-            variant="destructive"
-            onClick={() => setReportSheetOpen(true)}
-            className="h-[46px] min-h-[46px] rounded-[12px] text-[14px]"
-          >
-            Report a problem
-          </Button>
-        )}
       </div>
 
       {/* Pinned Bottom Action Bar */}
@@ -536,42 +502,6 @@ function RunnerTrackingPage() {
         </div>
       </BottomSheet>
 
-      {/* Report Problem Bottom Sheet */}
-      <BottomSheet
-        isOpen={isReportSheetOpen}
-        onClose={() => setReportSheetOpen(false)}
-        title="Report a problem"
-      >
-        <form onSubmit={handleReportSubmit} className="space-y-4">
-          <div className="flex items-start gap-2.5 rounded-[12px] bg-problem-tint px-3.5 py-2.5 text-caption font-medium text-ink">
-            <Icon icon={AlertTriangle} size={16} className="mt-0.5 shrink-0 text-problem" />
-            <span>Escrow will stay frozen while our team reviews your report.</span>
-          </div>
-          <div>
-            <label htmlFor="runner-report-reason" className="mb-1.5 block text-[13px] font-bold text-ink">
-              What happened?
-            </label>
-            <textarea
-              id="runner-report-reason"
-              rows={3}
-              required
-              value={reportReason}
-              onChange={(event) => setReportReason(event.target.value)}
-              placeholder="Describe the issue with pickup or drop-off..."
-              className="w-full rounded-sm border border-line bg-surface px-3 py-2.5 text-small text-ink placeholder:text-muted focus-visible:outline-2 focus-visible:outline-primary-link"
-            />
-          </div>
-          <Button
-            type="submit"
-            variant="destructive"
-            isLoading={isReporting}
-            disabled={!reportReason.trim()}
-            className="h-[50px] rounded-[13px]"
-          >
-            Pause escrow & submit report
-          </Button>
-        </form>
-      </BottomSheet>
     </AppLayout>
   )
 }

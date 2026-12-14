@@ -1,10 +1,11 @@
+import { useEffect, useState } from 'react'
 import { ArrowLeft, Clock } from 'lucide-react'
 import { Link, useParams } from 'react-router-dom'
+import { fetchTask } from '../api/tasksApi.js'
 import AppLayout from '../components/ui/AppLayout.jsx'
 import Button from '../components/ui/Button.jsx'
 import Icon from '../components/ui/Icon.jsx'
-import { findDemoErrand } from '../data/demoErrands.js'
-import { ROUTES, runnerTrackPath } from '../routes.js'
+import { ROUTES } from '../routes.js'
 import { formatNaira } from '../utils/formatNaira.js'
 
 /**
@@ -12,7 +13,19 @@ import { formatNaira } from '../utils/formatNaira.js'
  */
 function AcceptanceSentPage() {
   const { id } = useParams()
-  const errand = findDemoErrand(id)
+  const [errand, setErrand] = useState(null)
+  const [error, setError] = useState('')
+  useEffect(() => {
+    const controller = new AbortController()
+    fetchTask(id, { signal: controller.signal })
+      .then(setErrand)
+      .catch((requestError) => {
+        if (!controller.signal.aborted) setError(requestError?.message || 'Could not load the errand.')
+      })
+    return () => controller.abort()
+  }, [id])
+
+  if (!errand) return <AppLayout hideNav className="px-6 pt-8"><p role={error ? 'alert' : 'status'} className="text-small text-muted">{error || 'Loading your response…'}</p></AppLayout>
 
   return (
     <AppLayout hideNav className="px-6 pt-3 pb-28">
@@ -43,7 +56,7 @@ function AcceptanceSentPage() {
               Waiting for requester
             </h1>
             <p className="text-[14px] leading-[21px] font-medium text-muted">
-              You’re not assigned yet. Wait for confirmation before going to the pickup.
+              Your response is pending. Wait for the requester to choose you before going to the pickup.
             </p>
           </div>
 
@@ -63,9 +76,6 @@ function AcceptanceSentPage() {
 
       <div className="fixed inset-x-0 bottom-0 z-20 bg-bg/95 px-6 pt-2 pb-[calc(16px+env(safe-area-inset-bottom))] backdrop-blur-xs">
         <div className="mx-auto max-w-app space-y-2">
-          <Button to={runnerTrackPath(errand.id)} className="h-[50px] rounded-[13px] text-[15px]">
-            Open runner tracking
-          </Button>
           <Button
             variant="secondary"
             to={ROUTES.BROWSE}

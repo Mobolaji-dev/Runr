@@ -34,10 +34,10 @@ export function getNextStepText(task) {
   }
 
   if (status === 'COMPLETED') {
-    if (payoutStatus === 'PENDING') {
+    if (payoutStatus === 'PENDING' || payoutStatus === 'PROCESSING') {
       return 'Payout sending.'
     }
-    if (payoutStatus === 'SUCCESS') {
+    if (payoutStatus === 'SUCCESS' || payoutStatus === 'SUCCESSFUL') {
       return 'Payout sent.'
     }
     if (payoutStatus === 'FAILED') {

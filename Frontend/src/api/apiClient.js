@@ -74,6 +74,7 @@ async function request(path, { method = 'GET', body, includeAuth = true, signal 
 
     throw {
       status: response.status,
+      path,
       code,
       requestId: requestId || null,
       retry_after_seconds:
@@ -98,5 +99,8 @@ export const apiClient = {
   },
   post(path, body, options) {
     return request(path, { ...options, method: 'POST', body })
+  },
+  put(path, body, options) {
+    return request(path, { ...options, method: 'PUT', body })
   },
 }
