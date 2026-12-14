@@ -62,7 +62,11 @@ class TaskService:
         else:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Errand not found.")
         response = self.to_response(task, role)
-        if role == TaskRole.POSTER:
+        await self._attach_financial_summaries(response, task_id, role)
+        return response
+
+    async def _attach_financial_summaries(self, response: TaskResponse, task_id: UUID, role: TaskRole) -> None:
+        if role in {TaskRole.POSTER, TaskRole.RUNNER}:
             payment = await self.session.scalar(
                 select(TaskPayment)
                 .where(TaskPayment.task_id == task_id)
@@ -74,7 +78,7 @@ class TaskService:
                     transaction_reference=payment.transaction_reference,
                     amount_kobo=payment.amount_kobo,
                     status=payment.status,
-                    checkout_url=payment.checkout_url,
+                    checkout_url=payment.checkout_url if role == TaskRole.POSTER else None,
                 )
         payout = await self.session.scalar(
             select(TaskPayout)
@@ -89,7 +93,6 @@ class TaskService:
                 amount_kobo=payout.amount_kobo,
                 status=payout.status,
             )
-        return response
 
     async def accept(self, task_id: UUID, runner: User) -> OfferResponse:
         task = await self.tasks.get_for_update(task_id)
@@ -166,7 +169,9 @@ class TaskService:
             if other_offer.id != offer.id:
                 other_offer.status = OfferStatus.NOT_SELECTED
         await self.session.commit()
-        return self.to_response(task, TaskRole.POSTER)
+        response = self.to_response(task, TaskRole.POSTER)
+        await self._attach_financial_summaries(response, task_id, TaskRole.POSTER)
+        return response
 
     async def submit(self, task_id: UUID, runner: User) -> TaskResponse:
         task = await self.tasks.get_for_update(task_id)
@@ -182,7 +187,9 @@ class TaskService:
         task.submitted_at = submitted_at
         task.auto_release_at = submitted_at + timedelta(hours=settings.auto_release_hours)
         await self.session.commit()
-        return self.to_response(task, TaskRole.RUNNER)
+        response = self.to_response(task, TaskRole.RUNNER)
+        await self._attach_financial_summaries(response, task_id, TaskRole.RUNNER)
+        return response
 
     @staticmethod
     def ensure_open_task(task: Task | None) -> None:
