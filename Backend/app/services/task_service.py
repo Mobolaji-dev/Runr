@@ -2,13 +2,22 @@ from datetime import datetime, timedelta, timezone
 from uuid import UUID
 
 from fastapi import HTTPException, status
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import get_settings
-from app.models.task import OfferStatus, OfferType, Task, TaskCategory, TaskOffer, TaskStatus
+from app.models.task import OfferStatus, OfferType, Task, TaskCategory, TaskOffer, TaskPayment, TaskPayout, TaskStatus
 from app.models.user import User
 from app.repositories.task_repository import TaskRepository
-from app.schemas.tasks import CreateTaskRequest, OfferPageResponse, OfferResponse, TaskRole, TaskResponse
+from app.schemas.tasks import (
+    CreateTaskRequest,
+    OfferPageResponse,
+    OfferResponse,
+    TaskPaymentSummary,
+    TaskPayoutSummary,
+    TaskRole,
+    TaskResponse,
+)
 
 
 class TaskService:
@@ -45,12 +54,42 @@ class TaskService:
         if task is None:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Errand not found.")
         if task.poster_id == current_user.id:
-            return self.to_response(task, TaskRole.POSTER)
-        if task.runner_id == current_user.id:
-            return self.to_response(task, TaskRole.RUNNER)
-        if task.status == TaskStatus.OPEN:
-            return self.to_response(task, TaskRole.VIEWER)
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Errand not found.")
+            role = TaskRole.POSTER
+        elif task.runner_id == current_user.id:
+            role = TaskRole.RUNNER
+        elif task.status == TaskStatus.OPEN:
+            role = TaskRole.VIEWER
+        else:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Errand not found.")
+        response = self.to_response(task, role)
+        if role == TaskRole.POSTER:
+            payment = await self.session.scalar(
+                select(TaskPayment)
+                .where(TaskPayment.task_id == task_id)
+                .order_by(TaskPayment.created_at.desc())
+                .limit(1)
+            )
+            if payment is not None:
+                response.payment = TaskPaymentSummary(
+                    transaction_reference=payment.transaction_reference,
+                    amount_kobo=payment.amount_kobo,
+                    status=payment.status,
+                    checkout_url=payment.checkout_url,
+                )
+        payout = await self.session.scalar(
+            select(TaskPayout)
+            .where(TaskPayout.task_id == task_id)
+            .order_by(TaskPayout.created_at.desc())
+            .limit(1)
+        )
+        if payout is not None and role in {TaskRole.POSTER, TaskRole.RUNNER}:
+            response.payout_status = payout.status
+            response.payout = TaskPayoutSummary(
+                payout_reference=payout.reference,
+                amount_kobo=payout.amount_kobo,
+                status=payout.status,
+            )
+        return response
 
     async def accept(self, task_id: UUID, runner: User) -> OfferResponse:
         task = await self.tasks.get_for_update(task_id)
