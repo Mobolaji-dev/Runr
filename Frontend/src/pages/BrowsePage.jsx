@@ -59,10 +59,10 @@ function BrowsePage() {
     : 'See what’s open on campus and compare pay and deadlines.'
 
   return (
-    <AppLayout hideNav className="px-6 pt-3 pb-8">
+    <AppLayout wide hideNav className="px-6 pt-3 pb-8">
       <div className="space-y-4">
         <header>
-          <div className="flex h-[42px] items-center">
+          <div className="flex h-[42px] items-center lg:hidden">
             <Link
               to={backTo}
               className="inline-flex min-h-tap items-center gap-[7px] text-[13px] leading-[18px] font-bold text-ink focus-visible:outline-2 focus-visible:outline-primary-link"
@@ -94,7 +94,7 @@ function BrowsePage() {
           </div>
 
           {errands.length ? (
-            <ul className="space-y-2.5">
+            <ul className="grid grid-cols-1 gap-2.5 md:grid-cols-2 xl:grid-cols-3 lg:gap-3.5">
               {errands.map((errand) => {
                 const isSelected =
                   selectedId === errand.id ||

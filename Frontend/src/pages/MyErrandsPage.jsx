@@ -100,7 +100,7 @@ function MyErrandsPage() {
       ]
 
   return (
-    <AppLayout className="px-6 pt-4">
+    <AppLayout wide className="px-6 pt-4">
       <div className="space-y-5">
         <header className="space-y-1">
           <div className="flex items-center justify-between gap-3">
@@ -118,7 +118,10 @@ function MyErrandsPage() {
           </p>
         </header>
 
-        <section aria-label="Active errands list" className="space-y-3.5">
+        <section
+          aria-label="Active errands list"
+          className="grid grid-cols-1 gap-3.5 lg:grid-cols-2 lg:gap-4"
+        >
           {activeErrands.map((errand) => {
             const deadline = formatDeadline(errand.deadline)
               .replace(/^Due /, '')

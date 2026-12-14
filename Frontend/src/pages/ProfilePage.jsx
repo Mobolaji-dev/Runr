@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { ChevronLeft, ChevronRight, Smile } from 'lucide-react'
 import { Link, useNavigate } from 'react-router-dom'
+import AppLayout from '../components/ui/AppLayout.jsx'
 import Avatar from '../components/ui/Avatar.jsx'
 import Button from '../components/ui/Button.jsx'
 import Icon from '../components/ui/Icon.jsx'
@@ -110,18 +111,21 @@ function SignedInProfilePage() {
   }
 
   return (
-    <div className="min-h-dvh bg-surface text-ink">
-      <div className="mx-auto flex min-h-dvh w-full max-w-app flex-col px-6 pt-4 pb-[calc(var(--space-6)+env(safe-area-inset-bottom))]">
-        <header className="relative flex h-[56px] items-center justify-center">
-          <Link
-            to={ROUTES.HOME}
-            aria-label="Back to Market"
-            className="absolute left-0 inline-flex h-12 w-12 items-center justify-center rounded-sm text-ink hover:bg-bg"
-          >
-            <Icon icon={ChevronLeft} />
-          </Link>
-          <h1 className="text-body font-bold text-ink">Profile</h1>
-        </header>
+    <AppLayout hideNav className="px-0 pt-0 pb-0 lg:px-8 lg:pt-8 lg:pb-12">
+      <div className="min-h-dvh bg-surface text-ink lg:min-h-0 lg:rounded-[22px] lg:border lg:border-line lg:shadow-[0_10px_30px_rgba(11,22,17,0.04)]">
+        <div className="mx-auto flex min-h-dvh w-full max-w-app flex-col px-6 pt-4 pb-[calc(var(--space-6)+env(safe-area-inset-bottom))] lg:min-h-0 lg:max-w-none lg:px-8 lg:py-7">
+          <header className="relative flex h-[56px] items-center justify-center lg:h-auto lg:justify-start">
+            <Link
+              to={ROUTES.HOME}
+              aria-label="Back to Market"
+              className="absolute left-0 inline-flex h-12 w-12 items-center justify-center rounded-sm text-ink hover:bg-bg lg:hidden"
+            >
+              <Icon icon={ChevronLeft} />
+            </Link>
+            <h1 className="text-body font-bold text-ink lg:font-bricolage lg:text-[26px] lg:leading-[30px] lg:font-extrabold lg:tracking-[-0.8px]">
+              Profile
+            </h1>
+          </header>
 
         <main className="flex flex-1 flex-col pt-6">
           <div className="flex items-center gap-4">
@@ -235,8 +239,9 @@ function SignedInProfilePage() {
             </Button>
           </div>
         </main>
+        </div>
       </div>
-    </div>
+    </AppLayout>
   )
 }
 
