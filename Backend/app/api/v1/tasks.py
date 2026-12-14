@@ -9,15 +9,23 @@ from app.db.session import get_db_session
 from app.models.task import TaskCategory
 from app.models.user import User
 from app.schemas.tasks import (
+    BankResponse,
     CreateTaskRequest,
     CreateTaskResponse,
     OfferPageResponse,
     OfferResponse,
+    RunnerPayoutAccountResponse,
+    SetRunnerPayoutAccountRequest,
+    StartTaskPaymentResponse,
     TaskCardResponse,
     TaskPageResponse,
+    TaskPayoutResponse,
     TaskResponse,
     TaskRole,
+    VerifyTaskPaymentRequest,
+    VerifyTaskPaymentResponse,
 )
+from app.services.payment_service import PaymentService
 from app.services.task_service import TaskService
 
 router = APIRouter(tags=["tasks"])
@@ -30,6 +38,25 @@ OptionalCurrentUser = Annotated[User | None, Depends(get_optional_current_user)]
 async def create_task(payload: CreateTaskRequest, session: DatabaseSession, current_user: CurrentUser) -> CreateTaskResponse:
     task = await TaskService(session).create(current_user, payload)
     return CreateTaskResponse(task=task, payment=None)
+
+
+@router.post("/tasks/{task_id}/payment/checkout", response_model=StartTaskPaymentResponse)
+async def start_task_payment(
+    task_id: UUID, session: DatabaseSession, current_user: CurrentUser
+) -> StartTaskPaymentResponse:
+    return await PaymentService(session).start_checkout(task_id, current_user)
+
+
+@router.post("/tasks/{task_id}/payment/verify", response_model=VerifyTaskPaymentResponse)
+async def verify_task_payment(
+    task_id: UUID,
+    payload: VerifyTaskPaymentRequest,
+    session: DatabaseSession,
+    current_user: CurrentUser,
+) -> VerifyTaskPaymentResponse:
+    return await PaymentService(session).verify_payment(
+        task_id, current_user, payload.transaction_reference
+    )
 
 
 @router.get("/tasks", response_model=TaskPageResponse)
@@ -103,6 +130,36 @@ async def select_task_offer(
 @router.post("/tasks/{task_id}/submit", response_model=TaskResponse)
 async def submit_task(task_id: UUID, session: DatabaseSession, current_user: CurrentUser) -> TaskResponse:
     return await TaskService(session).submit(task_id, current_user)
+
+
+@router.post("/tasks/{task_id}/release", response_model=TaskPayoutResponse)
+async def release_task_payout(
+    task_id: UUID,
+    session: DatabaseSession,
+    current_user: CurrentUser,
+) -> TaskPayoutResponse:
+    return await PaymentService(session).release_payout(task_id, current_user)
+
+
+@router.post("/tasks/{task_id}/release/verify", response_model=TaskPayoutResponse)
+async def verify_task_payout(
+    task_id: UUID, session: DatabaseSession, current_user: CurrentUser
+) -> TaskPayoutResponse:
+    return await PaymentService(session).verify_payout(task_id, current_user)
+
+
+@router.put("/me/payout-account", response_model=RunnerPayoutAccountResponse)
+async def set_my_payout_account(
+    payload: SetRunnerPayoutAccountRequest,
+    session: DatabaseSession,
+    current_user: CurrentUser,
+) -> RunnerPayoutAccountResponse:
+    return await PaymentService(session).set_runner_payout_account(current_user, payload)
+
+
+@router.get("/banks", response_model=list[BankResponse])
+async def list_banks(session: DatabaseSession, _current_user: CurrentUser) -> list[BankResponse]:
+    return await PaymentService(session).list_banks()
 
 
 @router.get("/me/tasks", response_model=TaskPageResponse)
