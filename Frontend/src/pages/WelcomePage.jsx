@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { getCurrentSessionUser } from '../api/authApi.js'
 import { startDashboardPrefetch } from '../api/dashboardPrefetch.js'
@@ -9,11 +9,15 @@ import { STREET_WISDOM_QUOTES } from '../content/streetWisdom.js'
 import { ROUTES } from '../routes.js'
 import { hasToken } from '../utils/authToken.js'
 
-const WELCOME_DISPLAY_MS = 2500
+const MIN_WELCOME_MS = 900
+const COMPLETE_HOLD_MS = 350
+const TRICKLE_INTERVAL_MS = 180
+const IN_FLIGHT_MAX_PROGRESS = 85
 
 /**
- * Post-auth welcome splash matching Figma node 4:197 ("Runr · Welcome").
- * Shown only immediately after sign up or log in, then navigates to HOME with replace.
+ * Post-auth welcome splash ("Runr · Welcome").
+ * Progress bar advances while dashboard server data is loading and only hits 100%
+ * once the dashboard prefetch resolves, then navigates to HOME with replace.
  */
 function WelcomePage() {
   const location = useLocation()
@@ -31,18 +35,63 @@ function WelcomePage() {
   const isDevDirectPreview = import.meta.env.DEV && !arrivedFromAuth
   const fullName = stateFullName || sessionFullName || (isDevDirectPreview ? 'Agba Osla' : '')
 
+  const [progress, setProgress] = useState(isDevDirectPreview ? 45 : 12)
+
   useEffect(() => {
     if (isDevDirectPreview || !hasToken() || !arrivedFromAuth) {
       return undefined
     }
 
-    startDashboardPrefetch()
+    let isCancelled = false
+    let completeTimerId
+    let navTimerId
+    const startedAt = Date.now()
 
-    const timerId = window.setTimeout(() => {
-      navigate(ROUTES.HOME, { replace: true })
-    }, WELCOME_DISPLAY_MS)
+    // Trickle smoothly up to 85% while waiting on the server response.
+    const trickleId = window.setInterval(() => {
+      setProgress((prev) => {
+        if (prev >= IN_FLIGHT_MAX_PROGRESS) {
+          return prev
+        }
+        const step = Math.max(2, Math.round((IN_FLIGHT_MAX_PROGRESS - prev) * 0.16))
+        return Math.min(IN_FLIGHT_MAX_PROGRESS, prev + step)
+      })
+    }, TRICKLE_INTERVAL_MS)
 
-    return () => window.clearTimeout(timerId)
+    const finishLoading = () => {
+      if (isCancelled) {
+        return
+      }
+      const elapsed = Date.now() - startedAt
+      const remainingMinDelay = Math.max(0, MIN_WELCOME_MS - elapsed)
+
+      completeTimerId = window.setTimeout(() => {
+        if (isCancelled) {
+          return
+        }
+        window.clearInterval(trickleId)
+        setProgress(100)
+        navTimerId = window.setTimeout(() => {
+          if (!isCancelled) {
+            navigate(ROUTES.HOME, { replace: true })
+          }
+        }, COMPLETE_HOLD_MS)
+      }, remainingMinDelay)
+    }
+
+    // Drive completion directly from the server dashboard prefetch promise.
+    startDashboardPrefetch().then(finishLoading, finishLoading)
+
+    return () => {
+      isCancelled = true
+      window.clearInterval(trickleId)
+      if (completeTimerId) {
+        window.clearTimeout(completeTimerId)
+      }
+      if (navTimerId) {
+        window.clearTimeout(navTimerId)
+      }
+    }
   }, [arrivedFromAuth, isDevDirectPreview, navigate])
 
   if (!isDevDirectPreview && !hasToken()) {
@@ -72,10 +121,17 @@ function WelcomePage() {
           </h1>
 
           <div
-            aria-hidden="true"
+            role="progressbar"
+            aria-label="Loading dashboard"
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={progress}
             className="mt-9 h-[4px] w-[96px] overflow-hidden rounded-pill bg-primary-tint/20"
           >
-            <div className="runr-welcome-bar h-full rounded-pill bg-primary" />
+            <div
+              className="h-full rounded-pill bg-primary transition-[width] duration-300 ease-out motion-reduce:transition-none"
+              style={{ width: `${progress}%` }}
+            />
           </div>
 
           <p role="status" aria-live="polite" className="mt-3 text-small font-medium text-primary-tint">

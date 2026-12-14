@@ -11,7 +11,7 @@ const LoginPage = lazy(() => import('./pages/LoginPage.jsx'))
 const WelcomePage = lazy(() => import('./pages/WelcomePage.jsx'))
 const HomePage = lazy(() => import('./pages/HomePage.jsx'))
 const BrowsePage = lazy(() => import('./pages/BrowsePage.jsx'))
-const GuestPreviewPage = lazy(() => import('./pages/GuestPreviewPage.jsx'))
+const GuestMarketplacePreview = lazy(() => import('./pages/GuestMarketplacePreview.jsx'))
 const ProfilePage = lazy(() => import('./pages/ProfilePage.jsx'))
 const MyErrandsPage = lazy(() => import('./pages/MyErrandsPage.jsx'))
 const PostErrandPage = lazy(() => import('./pages/PostErrandPage.jsx'))
@@ -56,7 +56,7 @@ function App() {
               <Route path={ROUTES.SIGNUP_NAME} element={<SignupNamePage />} />
               <Route path={ROUTES.SIGNUP_PHONE} element={<SignupPhonePage />} />
               <Route path={ROUTES.WELCOME} element={<WelcomePage />} />
-              <Route path={ROUTES.GUEST_PREVIEW} element={<GuestPreviewPage />} />
+              <Route path={ROUTES.GUEST_PREVIEW} element={<GuestMarketplacePreview />} />
               <Route path={ROUTES.GUEST_PROFILE} element={<ProfilePage />} />
               <Route path={ROUTES.BROWSE} element={<BrowsePage />} />
               <Route path={ROUTES.PROFILE} element={<ProfilePage />} />

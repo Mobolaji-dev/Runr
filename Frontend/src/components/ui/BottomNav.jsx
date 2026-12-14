@@ -12,7 +12,7 @@ const NAV_ITEMS = [
 ]
 
 /**
- * Floating bottom navigation bar with 4 primary destinations.
+ * Floating bottom navigation bar matching Figma node 19:78 (Requesting: 4 tabs, Running: 3 tabs).
  * Uses NavLink so the active route automatically receives aria-current="page".
  */
 function BottomNav() {
@@ -33,29 +33,51 @@ function BottomNav() {
   }, [])
 
   const visibleItems = isRunning ? NAV_ITEMS.filter((item) => !item.raised) : NAV_ITEMS
+
   return (
     <nav
       aria-label="Main"
-      className="fixed inset-x-0 bottom-0 z-30 px-4 pb-[calc(16px+env(safe-area-inset-bottom))]"
+      className="fixed inset-x-0 bottom-0 z-30 px-4 pb-[calc(14px+env(safe-area-inset-bottom))]"
     >
-      <ul className={`mx-auto grid min-h-[76px] w-full max-w-app items-center rounded-[32px] bg-on-primary px-3 text-on-inverse shadow-chrome ${isRunning ? 'grid-cols-3' : 'grid-cols-4'}`}>
+      <ul
+        className={`mx-auto grid h-[64px] w-full max-w-app items-center rounded-[25px] bg-on-primary-surface px-1.5 py-1 text-on-inverse shadow-chrome ${
+          isRunning ? 'grid-cols-3' : 'grid-cols-4'
+        }`}
+      >
         {visibleItems.map((item) => (
           <li key={item.to} className="flex">
             <NavLink
               to={item.to}
               end={item.end}
               className={({ isActive }) => {
-                const base = 'flex min-h-tap w-full flex-col items-center justify-center gap-1 rounded-[24px] px-1 text-caption transition-colors duration-150 ease-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-bright'
+                const base =
+                  'flex min-h-tap w-full flex-col items-center justify-center gap-0.5 rounded-[20px] px-1 text-[10px] leading-[14px] transition-colors duration-150 ease-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-bright'
                 if (item.raised) {
-                  return `${base} font-bold text-on-primary`
+                  return `${base} font-bold text-primary-tint`
                 }
-                return `${base} ${isActive ? 'font-bold text-primary-bright' : 'text-on-inverse-muted hover:text-on-inverse'}`
+                return `${base} ${
+                  isActive
+                    ? 'font-bold text-primary-bright'
+                    : 'font-medium text-on-inverse-muted hover:text-on-inverse'
+                }`
               }}
             >
-              <span className={item.raised ? 'flex h-12 w-12 items-center justify-center rounded-[20px] bg-primary text-on-primary' : ''}>
-                <Icon icon={item.icon} />
-              </span>
-              <span className="truncate">{item.label}</span>
+              {({ isActive }) => (
+                <>
+                  <span
+                    className={
+                      item.raised
+                        ? 'flex h-[36px] w-[42px] items-center justify-center rounded-[13px] bg-primary text-on-primary'
+                        : `flex h-[28px] w-[42px] items-center justify-center rounded-pill transition-colors ${
+                            isActive ? 'bg-on-primary-border text-primary-bright' : ''
+                          }`
+                    }
+                  >
+                    <Icon icon={item.icon} size={20} strokeWidth={item.raised ? 2.2 : 1.8} />
+                  </span>
+                  <span className="truncate">{item.label}</span>
+                </>
+              )}
             </NavLink>
           </li>
         ))}
