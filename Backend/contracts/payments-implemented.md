@@ -144,9 +144,12 @@ Payment and payout routes use the shared envelope `{ "error": { "code", "message
 Set these in `Backend/.env`:
 
 ```dotenv
+CORS_ORIGINS=http://localhost:5173,http://127.0.0.1:5173
 NOVAC_BASE_URL=https://api.novacpayment.com/api/v1
 NOVAC_API_KEY=your_novac_server_api_key
 NOVAC_CHECKOUT_REDIRECT_URL=your_frontend_payment_return_url
 ```
+
+`CORS_ORIGINS` is a comma-separated list of exact frontend origins (scheme, host, and port; no route path). Add the deployed frontend origin here when deploying. FastAPI allows the frontend's `Authorization`, `Content-Type`, and `Accept` headers and handles browser `OPTIONS` preflight requests. `NOVAC_CHECKOUT_REDIRECT_URL` is separate: it is the frontend's payment-return route.
 
 Use Novac test credentials while testing. Inbound payment webhooks are not implemented yet; the frontend must call the verification routes after checkout or payout return. Payout release is currently triggered by the poster; there is no scheduler to initiate it automatically at `auto_release_at`.
