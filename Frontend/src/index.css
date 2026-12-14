@@ -68,6 +68,9 @@
   --scrim-top: rgba(11, 22, 17, 0.55);
 
   /* Type scale (rem so browser text scaling up to 130% works cleanly) */
+  --text-hero: 2.75rem;
+  --leading-hero: 2.75rem;
+  --tracking-hero: -1.65px;
   --text-display: 2rem;
   --leading-display: 2.375rem;
   --text-amount: 2rem;
@@ -197,6 +200,13 @@
   font-variant-numeric: tabular-nums;
 }
 
+.text-hero {
+  font-size: var(--text-hero);
+  line-height: var(--leading-hero);
+  letter-spacing: var(--tracking-hero);
+  font-weight: 700;
+}
+
 .text-display {
   font-size: var(--text-display);
   line-height: var(--leading-display);
@@ -204,7 +214,12 @@
 }
 
 .bg-scrim-top {
-  background-image: linear-gradient(to bottom, var(--scrim-top), transparent);
+  background-image: linear-gradient(
+    to bottom,
+    rgba(11, 22, 17, 0.75) 0%,
+    rgba(11, 22, 17, 0.35) 52%,
+    transparent 100%
+  );
 }
 
 .text-amount {
