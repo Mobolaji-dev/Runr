@@ -1,121 +1,119 @@
-import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-import './App.css'
+import { Suspense, lazy } from 'react'
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
+import RequireAuth from './components/auth/RequireAuth.jsx'
+import SignupFlowProvider from './components/onboarding/SignupFlowProvider.jsx'
+import PageTransition from './components/ui/PageTransition.jsx'
+import Skeleton from './components/ui/Skeleton.jsx'
+import ToastProvider from './components/ui/ToastProvider.jsx'
+import { ROUTES } from './routes.js'
+
+const IntroPage = lazy(() => import('./pages/IntroPage.jsx'))
+const LoginPage = lazy(() => import('./pages/LoginPage.jsx'))
+const WelcomePage = lazy(() => import('./pages/WelcomePage.jsx'))
+const HomePage = lazy(() => import('./pages/HomePage.jsx'))
+const BrowsePage = lazy(() => import('./pages/BrowsePage.jsx'))
+const GuestMarketplacePreview = lazy(() => import('./pages/GuestMarketplacePreview.jsx'))
+const ProfilePage = lazy(() => import('./pages/ProfilePage.jsx'))
+const MyErrandsPage = lazy(() => import('./pages/MyErrandsPage.jsx'))
+const PostErrandPage = lazy(() => import('./pages/PostErrandPage.jsx'))
+const ErrandDetailPage = lazy(() => import('./pages/ErrandDetailPage.jsx'))
+const ErrandOffersPage = lazy(() => import('./pages/ErrandOffersPage.jsx'))
+const CounterofferPage = lazy(() => import('./pages/CounterofferPage.jsx'))
+const ConfirmCounterofferPage = lazy(() => import('./pages/ConfirmCounterofferPage.jsx'))
+const CounterofferSentPage = lazy(() => import('./pages/CounterofferSentPage.jsx'))
+const AcceptanceSentPage = lazy(() => import('./pages/AcceptanceSentPage.jsx'))
+const RunnerAssignedPage = lazy(() => import('./pages/RunnerAssignedPage.jsx'))
+const EscrowPaymentPage = lazy(() => import('./pages/EscrowPaymentPage.jsx'))
+const ErrandTrackingPage = lazy(() => import('./pages/ErrandTrackingPage.jsx'))
+const RunnerTrackingPage = lazy(() => import('./pages/RunnerTrackingPage.jsx'))
+const PayoutAccountPage = lazy(() => import('./pages/PayoutAccountPage.jsx'))
+const SignupEmailPage = lazy(() => import('./pages/signup/SignupEmailPage.jsx'))
+const SignupPasswordPage = lazy(() => import('./pages/signup/SignupPasswordPage.jsx'))
+const SignupNamePage = lazy(() => import('./pages/signup/SignupNamePage.jsx'))
+const SignupPhonePage = lazy(() => import('./pages/signup/SignupPhonePage.jsx'))
+
+const ComponentGalleryPage = import.meta.env.DEV
+  ? lazy(() => import('./pages/ComponentGalleryPage.jsx'))
+  : null
+
+function RouteFallback() {
+  return (
+    <div className="mx-auto min-h-dvh w-full max-w-app px-4 py-6">
+      <div className="space-y-4">
+        <Skeleton className="h-8 w-48 rounded-sm" />
+        <Skeleton className="h-24 w-full rounded-md" />
+      </div>
+    </div>
+  )
+}
 
 function App() {
-  const [count, setCount] = useState(0)
-
   return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.jsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
-      </section>
+    <BrowserRouter>
+      <ToastProvider>
+        <SignupFlowProvider>
+          <Suspense fallback={<RouteFallback />}>
+            <PageTransition>
+              <Routes>
+              <Route path={ROUTES.INTRO} element={<IntroPage />} />
+              <Route path={ROUTES.LOGIN} element={<LoginPage />} />
+              <Route path={ROUTES.SIGNUP_EMAIL} element={<SignupEmailPage />} />
+              <Route path={ROUTES.SIGNUP_PASSWORD} element={<SignupPasswordPage />} />
+              <Route path={ROUTES.SIGNUP_NAME} element={<SignupNamePage />} />
+              <Route path={ROUTES.SIGNUP_PHONE} element={<SignupPhonePage />} />
+              <Route path={ROUTES.WELCOME} element={<WelcomePage />} />
+              <Route path={ROUTES.GUEST_PREVIEW} element={<GuestMarketplacePreview />} />
+              <Route path={ROUTES.GUEST_PROFILE} element={<ProfilePage />} />
+              <Route path={ROUTES.BROWSE} element={<BrowsePage />} />
+              <Route path={ROUTES.PROFILE} element={<ProfilePage />} />
+              <Route path="/errands/:id" element={<ErrandDetailPage />} />
+              <Route path="/errands/:id/offers" element={<ErrandOffersPage />} />
+              <Route path="/errands/:id/assigned" element={<RunnerAssignedPage />} />
+              <Route path="/errands/:id/pay" element={<EscrowPaymentPage />} />
+              <Route path="/errands/:id/track" element={<ErrandTrackingPage />} />
+              <Route path="/errands/:id/run" element={<RunnerTrackingPage />} />
+              <Route path={ROUTES.PAYOUT_ACCOUNT} element={<PayoutAccountPage />} />
+              <Route path="/errands/:id/counteroffer" element={<CounterofferPage />} />
+              <Route path="/errands/:id/confirm-counteroffer" element={<ConfirmCounterofferPage />} />
+              <Route path="/errands/:id/counteroffer-sent" element={<CounterofferSentPage />} />
+              <Route path="/errands/:id/accepted" element={<AcceptanceSentPage />} />
 
-      <div className="ticks"></div>
+              <Route
+                path={ROUTES.HOME}
+                element={
+                  <RequireAuth>
+                    <HomePage />
+                  </RequireAuth>
+                }
+              />
+              <Route
+                path={ROUTES.POST_ERRAND}
+                element={
+                  <RequireAuth>
+                    <PostErrandPage />
+                  </RequireAuth>
+                }
+              />
+              <Route
+                path={ROUTES.MY_ERRANDS}
+                element={
+                  <RequireAuth>
+                    <MyErrandsPage />
+                  </RequireAuth>
+                }
+              />
 
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
+              {import.meta.env.DEV && ComponentGalleryPage && (
+                <Route path={ROUTES.DEV_COMPONENTS} element={<ComponentGalleryPage />} />
+              )}
 
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
+              <Route path="*" element={<Navigate to={ROUTES.HOME} replace />} />
+              </Routes>
+            </PageTransition>
+          </Suspense>
+        </SignupFlowProvider>
+      </ToastProvider>
+    </BrowserRouter>
   )
 }
 

@@ -1,0 +1,243 @@
+import { useEffect, useState } from 'react'
+import { ChevronLeft, ChevronRight, Smile } from 'lucide-react'
+import { Link, useNavigate } from 'react-router-dom'
+import Avatar from '../components/ui/Avatar.jsx'
+import Button from '../components/ui/Button.jsx'
+import Icon from '../components/ui/Icon.jsx'
+import { getCurrentSessionUser } from '../api/authApi.js'
+import { getSavedPayoutAccount } from '../api/payoutApi.js'
+import { ROUTES } from '../routes.js'
+import { getFirstName } from '../utils/getFirstName.js'
+import { hasToken, logout } from '../utils/authToken.js'
+
+function ProfilePage() {
+  if (!hasToken()) return <GuestProfilePage />
+  return <SignedInProfilePage />
+}
+
+/**
+ * Guest profile matching Figma node 19:112 ("Runr · Guest profile").
+ */
+function GuestProfilePage() {
+  return (
+    <div className="min-h-dvh bg-surface text-ink">
+      <div className="mx-auto flex min-h-dvh w-full max-w-app flex-col px-6 pt-4 pb-[calc(var(--space-6)+env(safe-area-inset-bottom))]">
+        <header className="relative flex h-[56px] items-center justify-center">
+          <Link
+            to={ROUTES.GUEST_PREVIEW}
+            aria-label="Back to guest preview"
+            className="absolute left-0 inline-flex h-12 w-12 items-center justify-center rounded-sm text-ink hover:bg-bg"
+          >
+            <Icon icon={ChevronLeft} />
+          </Link>
+          <h1 className="text-body font-bold text-ink">Profile</h1>
+        </header>
+
+        <main className="flex flex-1 flex-col items-center px-1 pt-[72px] text-center">
+          <div className="flex h-[112px] w-[112px] items-center justify-center rounded-pill bg-primary-tint text-primary">
+            <Icon icon={Smile} size={56} strokeWidth={2} />
+          </div>
+
+          <h2 className="font-bricolage mt-6 text-[44px] leading-[48px] font-extrabold tracking-[-1.4px] text-ink">
+            You’re a guest.
+          </h2>
+          <p className="mt-3 max-w-[330px] text-[15px] leading-[23px] font-medium text-muted">
+            Look around as long as you like. Log in when you’re ready to request or run an errand.
+          </p>
+        </main>
+
+        <div className="pt-6">
+          <Link
+            to={ROUTES.LOGIN}
+            className="inline-flex h-[52px] w-full items-center justify-center rounded-md bg-primary px-4 text-body font-bold text-on-primary transition-colors hover:bg-primary-pressed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-link"
+          >
+            Log in
+          </Link>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+/**
+ * Signed-in profile matching Figma nodes 19:117 ("Profile · Requesting")
+ * and 19:367 ("Profile · Running").
+ */
+function SignedInProfilePage() {
+  const navigate = useNavigate()
+  const user = getCurrentSessionUser() || {}
+  const [mode, setMode] = useState(() => {
+    try {
+      return window.localStorage.getItem('runr_preview_mode') || user.current_mode || 'REQUESTING'
+    } catch {
+      return user.current_mode || 'REQUESTING'
+    }
+  })
+  const [savedPayout, setSavedPayout] = useState(() => getSavedPayoutAccount())
+
+  useEffect(() => {
+    function syncPayout() {
+      setSavedPayout(getSavedPayoutAccount())
+    }
+    window.addEventListener('runr-payout-change', syncPayout)
+    return () => window.removeEventListener('runr-payout-change', syncPayout)
+  }, [])
+
+  const isRunning = mode === 'RUNNING'
+  const firstName = getFirstName(user.full_name, 'Comrade')
+  const maskedPhone =
+    typeof user.phone === 'string' && user.phone.length >= 4
+      ? `${user.phone.slice(0, 4)} ••• ••• ${user.phone.slice(-4)}`
+      : 'Not added'
+  const rawMaskedAccount = savedPayout?.account_number_masked || ''
+  const payoutSummary = savedPayout && rawMaskedAccount
+    ? `${savedPayout.bank_name ? `${savedPayout.bank_name} · ` : ''}•••• ${rawMaskedAccount.slice(-4)}`
+    : 'Not added'
+
+  function handleModeChange(nextMode) {
+    setMode(nextMode)
+    try {
+      window.localStorage.setItem('runr_preview_mode', nextMode)
+    } catch {
+      /* local preview preference only */
+    }
+    window.dispatchEvent(new Event('runr-mode-change'))
+  }
+
+  function handleSignOut() {
+    logout()
+    navigate(ROUTES.LOGIN, { replace: true })
+  }
+
+  return (
+    <div className="min-h-dvh bg-surface text-ink">
+      <div className="mx-auto flex min-h-dvh w-full max-w-app flex-col px-6 pt-4 pb-[calc(var(--space-6)+env(safe-area-inset-bottom))]">
+        <header className="relative flex h-[56px] items-center justify-center">
+          <Link
+            to={ROUTES.HOME}
+            aria-label="Back to Market"
+            className="absolute left-0 inline-flex h-12 w-12 items-center justify-center rounded-sm text-ink hover:bg-bg"
+          >
+            <Icon icon={ChevronLeft} />
+          </Link>
+          <h1 className="text-body font-bold text-ink">Profile</h1>
+        </header>
+
+        <main className="flex flex-1 flex-col pt-6">
+          <div className="flex items-center gap-4">
+            <Avatar
+              name={user.full_name}
+              size="lg"
+              alt={`Profile for ${firstName}`}
+              className="h-20 w-20 bg-primary-tint"
+            />
+            <div className="min-w-0">
+              <h2 className="font-bricolage break-words text-[30px] leading-[34px] font-extrabold tracking-[-0.8px] text-ink">
+                Comrade {firstName}
+              </h2>
+              {user.is_verified_student && (
+                <p className="mt-1 text-[13px] leading-[18px] font-medium text-primary-link">
+                  Verified student
+                </p>
+              )}
+            </div>
+          </div>
+
+          <section className="mt-7 space-y-2.5" aria-labelledby="mode-heading">
+            <h3 id="mode-heading" className="text-heading font-bold text-ink">
+              How you use Runr
+            </h3>
+            <div className="grid grid-cols-2 gap-1 rounded-[14px] border border-line bg-bg p-1">
+              {['REQUESTING', 'RUNNING'].map((item) => (
+                <button
+                  key={item}
+                  type="button"
+                  aria-pressed={mode === item}
+                  onClick={() => handleModeChange(item)}
+                  className={`h-12 rounded-[10px] px-2 text-small font-bold transition-colors focus-visible:outline-2 focus-visible:outline-primary-link ${
+                    mode === item
+                      ? 'bg-on-primary text-surface'
+                      : 'text-muted hover:bg-primary-tint/60'
+                  }`}
+                >
+                  {item === 'REQUESTING' ? 'Requesting' : 'Running'}
+                </button>
+              ))}
+            </div>
+            <div className="rounded-[14px] bg-primary-tint px-4 py-3.5">
+              <h4 className="text-[15px] leading-[20px] font-bold text-ink">
+                {isRunning ? 'Earn by running errands' : 'Get an errand done'}
+              </h4>
+              <p className="mt-1.5 text-small leading-[20px] font-medium text-muted">
+                {isRunning
+                  ? 'Browse open campus errands, pick one to run, and get paid after it’s confirmed.'
+                  : 'Post a campus errand. Your payment is held until you confirm it’s done.'}
+              </p>
+            </div>
+          </section>
+
+          <section className="mt-7 space-y-2.5" aria-labelledby="account-heading">
+            <h3 id="account-heading" className="text-heading font-bold text-ink">
+              Account
+            </h3>
+            <dl className="space-y-1">
+              <div className="flex min-h-[42px] items-center justify-between gap-4 text-small">
+                <dt className="font-bold text-ink">Email</dt>
+                <dd className="break-all text-right font-medium text-muted">
+                  {user.email || 'Not added'}
+                </dd>
+              </div>
+              <div className="flex min-h-[42px] items-center justify-between gap-4 text-small">
+                <dt className="font-bold text-ink">Phone</dt>
+                <dd className="text-right font-medium text-muted">{maskedPhone}</dd>
+              </div>
+              {isRunning && (
+                <div className="flex min-h-[46px] items-center justify-between gap-4 text-small">
+                  <dt className="font-bold text-ink">Payout account</dt>
+                  <dd className="text-right">
+                    <Link
+                      to={ROUTES.PAYOUT_ACCOUNT}
+                      state={{ returnTo: ROUTES.PROFILE }}
+                      className="inline-flex min-h-tap items-center gap-1 rounded-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-primary-link"
+                    >
+                      <span
+                        className={
+                          savedPayout
+                            ? 'font-numbers text-muted'
+                            : 'font-bold text-primary-link'
+                        }
+                      >
+                        {savedPayout ? payoutSummary : 'Add payout account'}
+                      </span>
+                      <Icon
+                        icon={ChevronRight}
+                        size={16}
+                        className={savedPayout ? 'text-muted' : 'text-primary-link'}
+                      />
+                    </Link>
+                  </dd>
+                </div>
+              )}
+            </dl>
+          </section>
+
+          <div className="mt-auto space-y-3 pt-8">
+            <p className="text-center text-[13px] leading-[18px] font-medium text-muted">
+              You can switch modes anytime.
+            </p>
+            <Button
+              type="button"
+              variant="destructive"
+              onClick={handleSignOut}
+              className="h-[50px] rounded-[13px] text-[15px]"
+            >
+              Sign out
+            </Button>
+          </div>
+        </main>
+      </div>
+    </div>
+  )
+}
+
+export default ProfilePage

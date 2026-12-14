@@ -1,0 +1,117 @@
+import { useCallback, useRef, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
+import { signup as signupApi } from '../api/authApi.js'
+import { ROUTES } from '../routes.js'
+import { setToken } from '../utils/authToken.js'
+import { getErrorMessage } from '../utils/getErrorMessage.js'
+import { normalizeNigerianPhone } from '../utils/normalizeNigerianPhone.js'
+import { validateEmail } from '../utils/validateEmail.js'
+
+const FIELD_STEP_ORDER = [
+  { field: 'email', route: ROUTES.SIGNUP_EMAIL },
+  { field: 'password', route: ROUTES.SIGNUP_PASSWORD },
+  { field: 'full_name', route: ROUTES.SIGNUP_NAME },
+  { field: 'phone', route: ROUTES.SIGNUP_PHONE },
+]
+
+/**
+ * State machine hook for submitting the 4-step sign-up payload (`idle | submitting | error | success`).
+ * Maps API errors back to the earliest offending step or keeps them on step 4.
+ */
+export function useSignup({ onSuccessReset } = {}) {
+  const navigate = useNavigate()
+  const [status, setStatus] = useState('idle')
+  const [errorMessage, setErrorMessage] = useState('')
+  const isSubmittingRef = useRef(false)
+
+  const submitSignup = useCallback(
+    async ({ email, password, fullName, phone }) => {
+      if (isSubmittingRef.current) {
+        return
+      }
+
+      const emailResult = validateEmail(email)
+      const phoneResult = normalizeNigerianPhone(phone)
+      const trimmedName = typeof fullName === 'string' ? fullName.trim() : ''
+
+      isSubmittingRef.current = true
+      setStatus('submitting')
+      setErrorMessage('')
+
+      try {
+        const response = await signupApi({
+          full_name: trimmedName,
+          email: emailResult.normalized,
+          phone: phoneResult.normalized,
+          password,
+        })
+
+        setToken(response.token)
+        setStatus('success')
+
+        const welcomeName =
+          response.user && response.user.full_name ? response.user.full_name : trimmedName
+
+        if (onSuccessReset) {
+          onSuccessReset()
+        }
+
+        navigate(ROUTES.WELCOME, {
+          replace: true,
+          state: { fullName: welcomeName },
+        })
+      } catch (err) {
+        setStatus('error')
+
+        if (err && err.code === 'EMAIL_TAKEN') {
+          navigate(ROUTES.SIGNUP_EMAIL, {
+            state: {
+              serverError: getErrorMessage(err),
+              serverErrorCode: 'EMAIL_TAKEN',
+            },
+          })
+          return
+        }
+
+        if (err && err.code === 'VALIDATION_ERROR' && err.fields) {
+          for (const entry of FIELD_STEP_ORDER) {
+            if (err.fields[entry.field]) {
+              const fieldError = String(err.fields[entry.field])
+              if (entry.route === ROUTES.SIGNUP_PHONE) {
+                setErrorMessage(fieldError)
+              } else {
+                navigate(entry.route, {
+                  state: {
+                    serverError: fieldError,
+                    serverErrorCode: 'VALIDATION_ERROR',
+                  },
+                })
+              }
+              return
+            }
+          }
+        }
+
+        setErrorMessage(getErrorMessage(err))
+      } finally {
+        isSubmittingRef.current = false
+      }
+    },
+    [navigate, onSuccessReset],
+  )
+
+  const clearError = useCallback(() => {
+    setErrorMessage('')
+    if (status === 'error') {
+      setStatus('idle')
+    }
+  }, [status])
+
+  return {
+    status,
+    isSubmitting: status === 'submitting',
+    errorMessage,
+    submitSignup,
+    clearError,
+  }
+}
