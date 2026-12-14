@@ -2,7 +2,7 @@ from datetime import datetime
 from enum import StrEnum
 from uuid import UUID, uuid4
 
-from sqlalchemy import DateTime, Enum, ForeignKey, Integer, String, Text, func
+from sqlalchemy import DateTime, Enum, ForeignKey, Integer, String, Text, UniqueConstraint, func
 from sqlalchemy.dialects.postgresql import UUID as PostgreSQLUUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -27,6 +27,17 @@ class TaskStatus(StrEnum):
     DISPUTED = "DISPUTED"
     REFUNDED = "REFUNDED"
     EXPIRED = "EXPIRED"
+
+
+class OfferStatus(StrEnum):
+    PENDING = "PENDING"
+    DECLINED = "DECLINED"
+    SELECTED = "SELECTED"
+    NOT_SELECTED = "NOT_SELECTED"
+
+
+class OfferType(StrEnum):
+    ACCEPTANCE = "ACCEPTANCE"
 
 
 class Task(Base):
@@ -56,3 +67,20 @@ class Task(Base):
     @property
     def runner_receives_kobo(self) -> int:
         return self.price_kobo - self.fee_kobo
+
+
+class TaskOffer(Base):
+    __tablename__ = "task_offers"
+    __table_args__ = (UniqueConstraint("task_id", "runner_id", name="uq_task_offers_task_runner"),)
+
+    id: Mapped[UUID] = mapped_column(PostgreSQLUUID(as_uuid=True), primary_key=True, default=uuid4)
+    task_id: Mapped[UUID] = mapped_column(PostgreSQLUUID(as_uuid=True), ForeignKey("tasks.id"), nullable=False, index=True)
+    runner_id: Mapped[UUID] = mapped_column(PostgreSQLUUID(as_uuid=True), ForeignKey("users.id"), nullable=False, index=True)
+    amount_kobo: Mapped[int] = mapped_column(Integer, nullable=False)
+    offer_type: Mapped[OfferType] = mapped_column(Enum(OfferType, name="task_offer_type"), nullable=False)
+    status: Mapped[OfferStatus] = mapped_column(
+        Enum(OfferStatus, name="task_offer_status"), nullable=False, default=OfferStatus.PENDING
+    )
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now())
+
+    runner: Mapped["User"] = relationship()

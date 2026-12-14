@@ -52,6 +52,10 @@ Figma makes offer selection and counteroffers visible flows, while PRD v2 descri
 | GET | `/tasks` | Public feed for paid, open, unexpired tasks; excludes the signed-in user's own tasks. It will remain empty until payment confirmation is implemented. |
 | GET | `/tasks/{task_id}` | Authenticated poster can read their draft; other users can read only an `OPEN` task. |
 | GET | `/me/tasks` | Lists the signed-in user's posted task summaries, including payment-pending drafts. |
+| POST | `/tasks/{task_id}/accept` | Runner submits one pending acceptance at the posted price; returns the response object and does not assign the runner. |
+| GET | `/tasks/{task_id}/offers` | Task poster lists acceptance responses as `{ items, next_cursor }`, including prior declined/selected states. |
+| POST | `/tasks/{task_id}/offers/{offer_id}/decline` | Poster declines a pending response; returns that response object and leaves the task open. |
+| POST | `/tasks/{task_id}/offers/{offer_id}/select` | Poster selects one pending response; returns the updated task, assigns the selected runner, and changes task to `ACCEPTED`. |
 
 Shared database configuration/session setup, the `{ error: { code, message, fields? } }` envelope, and the initial profile-table migration are also in place. Email/phone verification remain follow-up work; signup currently issues an access token immediately as the Figma contract specifies and therefore requires Supabase email confirmation to be disabled.
 
@@ -121,6 +125,7 @@ Counteroffers are visible in Figma but marked optional P2 in PRD v2; map the flo
 
 1. Settings, database session/migrations, error envelope, Supabase access-token verification, signup/login with required phone, `/me`, and payout-account persistence.
 2. Errand schema with pickup coordinates + display location, create/feed/detail/my-task queries, configured proximity filtering, and cursor pagination.
-3. Novac checkout + idempotent payment webhook; only then transition `PENDING_PAYMENT` to `OPEN`.
-4. Core accept-at-posted-price/requester selection, submit, cancel/refund, confirm/payout, and payment ledger. Add counteroffers/top-ups after this MVP loop if prioritized.
-5. P1 report/freeze, payout retry, auto-release/reconciliation, verification, and earnings.
+3. Runner acceptance plus poster offer review, decline, and selection; these routes assume the task is already `OPEN`.
+4. Novac checkout + idempotent payment webhook; only then transition `PENDING_PAYMENT` to `OPEN`.
+5. Submit, cancel/refund, confirm/payout, and payment ledger. Add counteroffers/top-ups after this MVP loop if prioritized.
+6. P1 report/freeze, payout retry, auto-release/reconciliation, verification, and earnings.

@@ -135,11 +135,14 @@ Requires a bearer token and returns the signed-in user's posted tasks, including
 
 ## Task actions
 
-These are the target task actions from the Screen Specification. They require a bearer token and return the updated `Task` object (`200 OK`) unless stated otherwise. Accept, submit, confirm, cancel, and payout retry are not implemented in the current task slice; the `allowed_actions` list is empty until those state transitions are available.
+These actions are based on the Screen Specification. Runner acceptance and poster offer review/selection are implemented as documented in [the current task API contract](tasks-implemented.md). Submit, confirm, cancel, and payout retry remain planned; `allowed_actions` stays empty until those transitions are available.
 
 | Method and path | Allowed caller / state | Effect |
 | --- | --- | --- |
-| `POST /tasks/{task_id}/accept` | Non-poster with payout account; task `OPEN` | Atomically assigns the first valid runner and changes status to `ACCEPTED`. Concurrent later requests get `409 TASK_NOT_AVAILABLE`. |
+| `POST /tasks/{task_id}/accept` | Non-poster; task `OPEN` | Creates a pending acceptance at the posted price. The task remains `OPEN` until the poster selects the response. |
+| `GET /tasks/{task_id}/offers` | Poster | Lists pending and historical responses with public runner summaries. |
+| `POST /tasks/{task_id}/offers/{offer_id}/decline` | Poster; response `PENDING` | Marks only that response declined; the task remains open. |
+| `POST /tasks/{task_id}/offers/{offer_id}/select` | Poster; task `OPEN`, response `PENDING` | Assigns the selected runner, changes status to `ACCEPTED`, and closes other pending responses. |
 | `POST /tasks/{task_id}/submit` | Assigned runner; task `ACCEPTED` | Marks task `SUBMITTED`; starts the configured auto-release window if enabled. |
 | `POST /tasks/{task_id}/confirm` | Poster; task `SUBMITTED` | Confirms completion, changes status to `COMPLETED`, and starts payout. Payout status is tracked separately. |
 | `POST /tasks/{task_id}/cancel` | Poster; task `PENDING_PAYMENT` or `OPEN` | Cancels before acceptance. A paid task requires a refund; final status is `CANCELLED` or `REFUNDED` according to the payment flow. |

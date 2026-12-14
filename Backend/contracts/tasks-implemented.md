@@ -134,4 +134,79 @@ For field or format errors the response includes `fields`, for example:
 - `GET /tasks/{task_id}`: requires a bearer token. The poster can view their draft; other users can view only open tasks.
 - `GET /me/tasks`: requires a bearer token and returns the signed-in user's posted task cards. Supports `limit` (default 20, max 50).
 
-Task acceptance, completion, cancellation, and payment routes are not implemented yet. Do not wire the frontend to those routes until this contract is updated alongside the backend implementation.
+## `POST /tasks/{task_id}/accept`
+
+Requires a bearer token. A non-poster can submit one acceptance for an `OPEN`, unexpired task. This creates a pending response at the posted price; it does not assign the runner. The poster chooses a runner from the offers list.
+
+### Request
+
+No request body.
+
+### Exact response shape — `201 Created`
+
+```json
+{
+  "id": "a0399f5b-93bd-42a9-8f82-08978f38eafa",
+  "task_id": "6be8c7b0-b2a7-4d6a-a33c-bada726d85f8",
+  "amount_kobo": 20000,
+  "offer_type": "ACCEPTANCE",
+  "status": "PENDING",
+  "runner": {
+    "id": "59e20411-c393-4209-870e-741e1fe1ea0f",
+    "full_name": "Tobi Adebayo",
+    "is_verified_student": false
+  },
+  "created_at": "2026-12-14T08:15:00Z"
+}
+```
+
+The task remains `OPEN` and its `runner` remains `null` until the poster selects an offer. A poster cannot accept their own task; duplicate responses by the same runner are rejected with `409 CONFLICT`.
+
+## `GET /tasks/{task_id}/offers`
+
+Requires a bearer token from the task's poster. Supports `limit` (default 20, maximum 50) and optional `cursor` (the previous page's offer UUID). Returns pending, declined, selected, and not-selected responses. Runner details contain public profile fields only.
+
+### Exact response shape — `200 OK`
+
+```json
+{
+  "items": [
+    {
+      "id": "a0399f5b-93bd-42a9-8f82-08978f38eafa",
+      "task_id": "6be8c7b0-b2a7-4d6a-a33c-bada726d85f8",
+      "amount_kobo": 20000,
+      "offer_type": "ACCEPTANCE",
+      "status": "PENDING",
+      "runner": {
+        "id": "59e20411-c393-4209-870e-741e1fe1ea0f",
+        "full_name": "Tobi Adebayo",
+        "is_verified_student": false
+      },
+      "created_at": "2026-12-14T08:15:00Z"
+    }
+  ],
+  "next_cursor": null
+}
+```
+
+## `POST /tasks/{task_id}/offers/{offer_id}/decline`
+
+Requires the task poster's bearer token. No request body. Marks a pending response `DECLINED`; the task remains `OPEN`.
+
+### Response — `200 OK`
+
+Returns the same offer response shape as `POST /tasks/{task_id}/accept`, with `status: "DECLINED"`.
+
+## `POST /tasks/{task_id}/offers/{offer_id}/select`
+
+Requires the task poster's bearer token. No request body. Selects a pending acceptance, assigns that runner, changes the task to `ACCEPTED`, and marks any other pending responses `NOT_SELECTED`.
+
+### Response — `200 OK`
+
+Returns the full `Task` object documented under `GET /tasks/{task_id}`. The response has `status: "ACCEPTED"`, the selected runner in `runner`, and a non-null `accepted_at`. `allowed_actions` remains empty until submit/confirm/cancel actions are implemented.
+
+Selection is serialized against other selections for the same task. If another response was selected first or the task is no longer open, the request returns `409 CONFLICT`.
+
+## Not implemented yet
+
+Payment checkout/webhooks, counteroffers, task submission, completion confirmation, cancellation/refunds, and payout routes remain deferred. A task must be `OPEN` before runners can accept it; payment verification is still the path that publishes newly created drafts into the open feed.

@@ -4,7 +4,7 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
-from app.models.task import TaskCategory, TaskStatus
+from app.models.task import OfferStatus, OfferType, TaskCategory, TaskStatus
 
 
 class CreateTaskRequest(BaseModel):
@@ -102,3 +102,18 @@ class TaskPageResponse(BaseModel):
 class CreateTaskResponse(BaseModel):
     task: TaskResponse
     payment: None = None
+
+
+class OfferResponse(BaseModel):
+    id: UUID
+    task_id: UUID
+    amount_kobo: int
+    offer_type: OfferType
+    status: OfferStatus
+    runner: UserPublicResponse
+    created_at: datetime
+
+
+class OfferPageResponse(BaseModel):
+    items: list[OfferResponse]
+    next_cursor: str | None

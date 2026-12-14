@@ -1,13 +1,14 @@
+from datetime import datetime, timezone
 from uuid import UUID
 
 from fastapi import HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import get_settings
-from app.models.task import Task, TaskCategory, TaskStatus
+from app.models.task import OfferStatus, OfferType, Task, TaskCategory, TaskOffer, TaskStatus
 from app.models.user import User
 from app.repositories.task_repository import TaskRepository
-from app.schemas.tasks import CreateTaskRequest, TaskRole, TaskResponse
+from app.schemas.tasks import CreateTaskRequest, OfferPageResponse, OfferResponse, TaskRole, TaskResponse
 
 
 class TaskService:
@@ -51,6 +52,102 @@ class TaskService:
             return self.to_response(task, TaskRole.VIEWER)
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Errand not found.")
 
+    async def accept(self, task_id: UUID, runner: User) -> OfferResponse:
+        task = await self.tasks.get_for_update(task_id)
+        self.ensure_open_task(task)
+        assert task is not None
+        if task.poster_id == runner.id:
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="You cannot accept your own errand.")
+        existing = await self.tasks.get_runner_offer(task_id, runner.id)
+        if existing is not None:
+            raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="You have already responded to this errand.")
+        offer = await self.tasks.add_offer(
+            TaskOffer(
+                task_id=task.id,
+                runner_id=runner.id,
+                runner=runner,
+                amount_kobo=task.price_kobo,
+                offer_type=OfferType.ACCEPTANCE,
+                status=OfferStatus.PENDING,
+            )
+        )
+        await self.session.commit()
+        return self.offer_to_response(offer)
+
+    async def list_offers(
+        self, task_id: UUID, requester: User, *, limit: int, cursor: UUID | None
+    ) -> OfferPageResponse:
+        task = await self.tasks.get(task_id)
+        if task is None:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Errand not found.")
+        if task.poster_id != requester.id:
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Only the requester can view offers.")
+        if cursor is not None and await self.tasks.get_offer(cursor, task_id=task_id) is None:
+            raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail="Cursor is invalid.")
+        offers, has_more = await self.tasks.list_offers(task_id, limit=limit, cursor=cursor)
+        next_cursor = str(offers[-1].id) if has_more and offers else None
+        return OfferPageResponse(items=[self.offer_to_response(item) for item in offers], next_cursor=next_cursor)
+
+    async def decline_offer(self, task_id: UUID, offer_id: UUID, requester: User) -> OfferResponse:
+        task = await self.tasks.get_for_update(task_id)
+        if task is None:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Errand not found.")
+        if task.poster_id != requester.id:
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Only the requester can decline offers.")
+        if task.status != TaskStatus.OPEN:
+            raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="This errand is not accepting offer changes.")
+        offer = await self.tasks.get_offer(offer_id, task_id=task_id)
+        if offer is None:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Offer not found.")
+        if offer.status != OfferStatus.PENDING:
+            raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="This offer is no longer pending.")
+        offer.status = OfferStatus.DECLINED
+        await self.session.commit()
+        return self.offer_to_response(offer)
+
+    async def select_offer(self, task_id: UUID, offer_id: UUID, requester: User) -> TaskResponse:
+        task = await self.tasks.get_for_update(task_id)
+        if task is None:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Errand not found.")
+        if task.poster_id != requester.id:
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Only the requester can select an offer.")
+        if task.status != TaskStatus.OPEN or task.deadline <= datetime.now(timezone.utc):
+            raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="This errand is no longer open.")
+        offer = await self.tasks.get_offer(offer_id, task_id=task_id)
+        if offer is None:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Offer not found.")
+        if offer.status != OfferStatus.PENDING:
+            raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="This offer is no longer pending.")
+        task.runner_id = offer.runner_id
+        task.runner = offer.runner
+        task.status = TaskStatus.ACCEPTED
+        task.accepted_at = datetime.now(timezone.utc)
+        offer.status = OfferStatus.SELECTED
+        for other_offer in await self.tasks.list_pending_offers(task_id):
+            if other_offer.id != offer.id:
+                other_offer.status = OfferStatus.NOT_SELECTED
+        await self.session.commit()
+        return self.to_response(task, TaskRole.POSTER)
+
+    @staticmethod
+    def ensure_open_task(task: Task | None) -> None:
+        if task is None:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Errand not found.")
+        if task.status != TaskStatus.OPEN or task.deadline <= datetime.now(timezone.utc):
+            raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="This errand is not available.")
+
+    @staticmethod
+    def offer_to_response(offer: TaskOffer) -> OfferResponse:
+        return OfferResponse(
+            id=offer.id,
+            task_id=offer.task_id,
+            amount_kobo=offer.amount_kobo,
+            offer_type=offer.offer_type,
+            status=offer.status,
+            runner=offer.runner,
+            created_at=offer.created_at,
+        )
+
     async def list_open(
         self,
         *,
@@ -72,6 +169,8 @@ class TaskService:
 
     @staticmethod
     def to_response(task: Task, role: TaskRole) -> TaskResponse:
+        counterparty = task.runner if role == TaskRole.POSTER else task.poster if role == TaskRole.RUNNER else None
+        can_share_phone = task.status in {TaskStatus.ACCEPTED, TaskStatus.SUBMITTED, TaskStatus.DISPUTED}
         return TaskResponse(
             id=task.id,
             title=task.title,
@@ -88,7 +187,7 @@ class TaskService:
             runner=task.runner,
             your_role=role,
             allowed_actions=[],
-            counterparty_phone=None,
+            counterparty_phone=counterparty.phone if can_share_phone and counterparty is not None else None,
             accepted_at=task.accepted_at,
             submitted_at=task.submitted_at,
             completed_at=task.completed_at,

@@ -11,6 +11,8 @@ from app.models.user import User
 from app.schemas.tasks import (
     CreateTaskRequest,
     CreateTaskResponse,
+    OfferPageResponse,
+    OfferResponse,
     TaskCardResponse,
     TaskPageResponse,
     TaskResponse,
@@ -66,6 +68,36 @@ async def list_open_tasks(
 @router.get("/tasks/{task_id}", response_model=TaskResponse)
 async def get_task(task_id: UUID, session: DatabaseSession, current_user: CurrentUser) -> TaskResponse:
     return await TaskService(session).get_visible(task_id, current_user)
+
+
+@router.post("/tasks/{task_id}/accept", response_model=OfferResponse, status_code=201)
+async def accept_task(task_id: UUID, session: DatabaseSession, current_user: CurrentUser) -> OfferResponse:
+    return await TaskService(session).accept(task_id, current_user)
+
+
+@router.get("/tasks/{task_id}/offers", response_model=OfferPageResponse)
+async def list_task_offers(
+    task_id: UUID,
+    session: DatabaseSession,
+    current_user: CurrentUser,
+    limit: Annotated[int, Query(ge=1, le=50)] = 20,
+    cursor: UUID | None = None,
+) -> OfferPageResponse:
+    return await TaskService(session).list_offers(task_id, current_user, limit=limit, cursor=cursor)
+
+
+@router.post("/tasks/{task_id}/offers/{offer_id}/decline", response_model=OfferResponse)
+async def decline_task_offer(
+    task_id: UUID, offer_id: UUID, session: DatabaseSession, current_user: CurrentUser
+) -> OfferResponse:
+    return await TaskService(session).decline_offer(task_id, offer_id, current_user)
+
+
+@router.post("/tasks/{task_id}/offers/{offer_id}/select", response_model=TaskResponse)
+async def select_task_offer(
+    task_id: UUID, offer_id: UUID, session: DatabaseSession, current_user: CurrentUser
+) -> TaskResponse:
+    return await TaskService(session).select_offer(task_id, offer_id, current_user)
 
 
 @router.get("/me/tasks", response_model=TaskPageResponse)
