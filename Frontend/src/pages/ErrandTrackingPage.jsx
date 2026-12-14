@@ -4,6 +4,7 @@ import {
   ArrowLeft,
   ArrowRightLeft,
   Check,
+  Heart,
   Info,
   MapPin,
   MessageCircle,
@@ -16,6 +17,7 @@ import {
   fetchErrandTracking,
   markRunnerCompleted,
   reportTrackingProblem,
+  sendRunnerTip,
 } from '../api/escrowApi.js'
 import { getTaskRating, submitRunnerRating } from '../api/reviewsApi.js'
 import AppLayout from '../components/ui/AppLayout.jsx'
@@ -71,6 +73,8 @@ function ErrandTrackingPage() {
   const [selectedStars, setSelectedStars] = useState(0)
   const [submittedStars, setSubmittedStars] = useState(() => getTaskRating(id))
   const [isSubmittingRating, setIsSubmittingRating] = useState(false)
+  const [selectedTipKobo, setSelectedTipKobo] = useState(50000)
+  const [isSendingTip, setIsSendingTip] = useState(false)
 
   const loadTracking = useCallback(async () => {
     try {
@@ -160,6 +164,22 @@ function ErrandTrackingPage() {
       showToast(`Rated ${task.runner?.first_name || 'runner'} ${selectedStars} stars.`)
     } finally {
       setIsSubmittingRating(false)
+    }
+  }
+
+  async function handleSendTip() {
+    if (isSendingTip || !task || !(selectedTipKobo > 0)) return
+    setIsSendingTip(true)
+    try {
+      const result = await sendRunnerTip({
+        taskId: task.id,
+        runnerKey: task.runner?.key || runnerKey,
+        tipKobo: selectedTipKobo,
+      })
+      setTask(result.task)
+      showToast(`Tip of ${formatNaira(selectedTipKobo)} sent to ${task.runner?.first_name || 'runner'}.`)
+    } finally {
+      setIsSendingTip(false)
     }
   }
 
@@ -381,6 +401,73 @@ function ErrandTrackingPage() {
                 </>
               )}
             </div>
+          </section>
+        )}
+
+        {/* Optional Post-Release Runner Tip Card (separate Novac Sandbox payment/webhook) */}
+        {isCompleted && (
+          <section
+            aria-labelledby="tip-runner-heading"
+            className="rounded-[19px] border border-line bg-surface p-4"
+          >
+            <div className="flex items-start justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[10px] bg-primary-tint text-primary-link">
+                  <Icon icon={Heart} size={16} strokeWidth={2.2} />
+                </span>
+                <div>
+                  <h2 id="tip-runner-heading" className="text-[15px] leading-[20px] font-bold text-ink">
+                    {task.tip_kobo ? `Tip sent to ${runnerName}` : `Tip ${runnerName} (optional)`}
+                  </h2>
+                  <p className="text-[12px] leading-[16px] font-medium text-muted">
+                    {task.tip_kobo
+                      ? `Novac Sandbox ref: ${task.tip_reference}`
+                      : '100% goes to the runner via a separate Novac payment.'}
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            {task.tip_kobo ? (
+              <div className="mt-3 flex items-center justify-between rounded-[12px] bg-tint-green px-3.5 py-2.5 text-[13px]">
+                <span className="font-bold text-on-primary-surface">✓ Tip confirmed</span>
+                <span className="font-numbers font-extrabold text-primary-link">
+                  {formatNaira(task.tip_kobo)}
+                </span>
+              </div>
+            ) : (
+              <div className="mt-3.5 space-y-3">
+                <div className="grid grid-cols-3 gap-2" role="group" aria-label="Choose tip amount">
+                  {[20000, 50000, 100000].map((amount) => {
+                    const isSelected = selectedTipKobo === amount
+                    return (
+                      <button
+                        key={amount}
+                        type="button"
+                        aria-pressed={isSelected}
+                        onClick={() => setSelectedTipKobo(amount)}
+                        className={`font-numbers h-11 rounded-[12px] border text-[14px] font-bold transition-colors focus-visible:outline-2 focus-visible:outline-primary-link ${
+                          isSelected
+                            ? 'border-primary bg-primary-tint text-on-primary-surface'
+                            : 'border-line bg-bg text-ink hover:border-primary-link'
+                        }`}
+                      >
+                        {formatNaira(amount)}
+                      </button>
+                    )
+                  })}
+                </div>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  isLoading={isSendingTip}
+                  onClick={handleSendTip}
+                  className="h-[44px] min-h-[44px] rounded-[12px] text-[14px]"
+                >
+                  Send {formatNaira(selectedTipKobo)} tip (Sandbox)
+                </Button>
+              </div>
+            )}
           </section>
         )}
 

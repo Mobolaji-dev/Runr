@@ -282,3 +282,50 @@ export async function reportTrackingProblem({ taskId, reason = 'Parcel issue rep
   SANDBOX_STORE.set(taskId, updated)
   return updated
 }
+
+/**
+ * Sends an optional post-release tip to the runner via a separate Novac payment/webhook.
+ * 100% of the tip goes to the runner (no platform fee).
+ * Backend contract: POST /tasks/:id/tip with { runner_id, tip_kobo } -> triggers separate Novac webhook.
+ */
+export async function sendRunnerTip({ taskId, runnerKey = 'amara', tipKobo }) {
+  if (!isMockApiEnabled()) {
+    return apiClient.post(`/tasks/${encodeURIComponent(taskId)}/tip`, {
+      runner_id: runnerKey,
+      tip_kobo: tipKobo,
+    })
+  }
+
+  const record = ensureSandboxRecord(taskId, { runnerKey })
+  await delay(600)
+  const now = new Date().toISOString()
+  const tipReference = `NVC_TIP_SBX_${Date.now().toString(36).toUpperCase()}`
+  const formattedTip = `₦${Math.round(tipKobo / 100).toLocaleString('en-NG')}`
+
+  const updated = {
+    ...record,
+    tip_kobo: tipKobo,
+    tip_reference: tipReference,
+    tip_paid_at: now,
+    tracking_events: [
+      ...record.tracking_events.filter((e) => e.id !== 'evt-tip'),
+      {
+        id: 'evt-tip',
+        label: `Tip of ${formattedTip} sent to ${record.runner.first_name} via Novac Sandbox`,
+        at: now,
+        completed: true,
+      },
+    ],
+  }
+
+  SANDBOX_STORE.set(taskId, updated)
+  return {
+    task: updated,
+    tip: {
+      amount_kobo: tipKobo,
+      reference: tipReference,
+      provider: 'novac_sandbox',
+      status: 'SUCCESS',
+    },
+  }
+}
