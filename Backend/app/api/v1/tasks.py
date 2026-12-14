@@ -100,6 +100,11 @@ async def select_task_offer(
     return await TaskService(session).select_offer(task_id, offer_id, current_user)
 
 
+@router.post("/tasks/{task_id}/submit", response_model=TaskResponse)
+async def submit_task(task_id: UUID, session: DatabaseSession, current_user: CurrentUser) -> TaskResponse:
+    return await TaskService(session).submit(task_id, current_user)
+
+
 @router.get("/me/tasks", response_model=TaskPageResponse)
 async def list_my_tasks(
     session: DatabaseSession,

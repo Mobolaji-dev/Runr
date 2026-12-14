@@ -4,6 +4,7 @@ from uuid import uuid4
 import pytest
 from fastapi import HTTPException
 
+from app.core.config import Settings
 from app.models.task import OfferStatus, OfferType, Task, TaskCategory, TaskOffer, TaskStatus
 from app.models.user import User
 from app.services.task_service import TaskService
@@ -127,6 +128,57 @@ async def test_accept_rejects_expired_task() -> None:
 
     with pytest.raises(HTTPException) as error:
         await service.accept(task.id, runner)
+
+    assert error.value.status_code == 409
+
+
+@pytest.mark.asyncio
+async def test_assigned_runner_can_submit_and_sets_auto_release(monkeypatch: pytest.MonkeyPatch) -> None:
+    poster, runner = make_user(), make_user()
+    task = make_task(poster)
+    task.status = TaskStatus.ACCEPTED
+    task.runner_id = runner.id
+    task.runner = runner
+    service = TaskService(FakeSession())
+    service.tasks = FakeTaskRepository(task)
+    monkeypatch.setattr("app.services.task_service.get_settings", lambda: Settings(_env_file=None, auto_release_hours=24))
+
+    response = await service.submit(task.id, runner)
+
+    assert response.status == TaskStatus.SUBMITTED
+    assert response.your_role.value == "RUNNER"
+    assert response.submitted_at is not None
+    assert response.auto_release_at == response.submitted_at + timedelta(hours=24)
+    assert response.counterparty_phone == poster.phone
+
+
+@pytest.mark.asyncio
+async def test_only_assigned_runner_can_submit() -> None:
+    poster, runner, other_user = make_user(), make_user(), make_user()
+    task = make_task(poster)
+    task.status = TaskStatus.ACCEPTED
+    task.runner_id = runner.id
+    task.runner = runner
+    service = TaskService(FakeSession())
+    service.tasks = FakeTaskRepository(task)
+
+    with pytest.raises(HTTPException) as error:
+        await service.submit(task.id, other_user)
+
+    assert error.value.status_code == 403
+
+
+@pytest.mark.asyncio
+async def test_submit_rejects_task_not_in_accepted_state() -> None:
+    poster, runner = make_user(), make_user()
+    task = make_task(poster)
+    task.runner_id = runner.id
+    task.runner = runner
+    service = TaskService(FakeSession())
+    service.tasks = FakeTaskRepository(task)
+
+    with pytest.raises(HTTPException) as error:
+        await service.submit(task.id, runner)
 
     assert error.value.status_code == 409
 

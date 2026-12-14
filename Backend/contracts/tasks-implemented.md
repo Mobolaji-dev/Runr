@@ -207,6 +207,16 @@ Returns the full `Task` object documented under `GET /tasks/{task_id}`. The resp
 
 Selection is serialized against other selections for the same task. If another response was selected first or the task is no longer open, the request returns `409 CONFLICT`.
 
+## `POST /tasks/{task_id}/submit`
+
+Requires a bearer token from the assigned runner. No request body. The task must be `ACCEPTED`; the endpoint changes it to `SUBMITTED`, records `submitted_at`, and calculates `auto_release_at` using the configured `AUTO_RELEASE_HOURS` (default 24). It does not initiate a payout.
+
+### Response — `200 OK`
+
+Returns the full `Task` object documented under `GET /tasks/{task_id}` with `status: "SUBMITTED"`, a non-null `submitted_at` and `auto_release_at`, and the poster's phone in `counterparty_phone` for the assigned runner.
+
+The poster and unassigned users receive `403 FORBIDDEN`. A task outside the `ACCEPTED` state returns `409 CONFLICT`.
+
 ## Not implemented yet
 
-Payment checkout/webhooks, counteroffers, task submission, completion confirmation, cancellation/refunds, and payout routes remain deferred. A task must be `OPEN` before runners can accept it; payment verification is still the path that publishes newly created drafts into the open feed.
+Payment checkout/webhooks, counteroffers, completion confirmation, cancellation/refunds, and payout routes remain deferred. A task must be `OPEN` before runners can accept it; payment verification is still the path that publishes newly created drafts into the open feed.

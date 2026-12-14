@@ -56,6 +56,7 @@ Figma makes offer selection and counteroffers visible flows, while PRD v2 descri
 | GET | `/tasks/{task_id}/offers` | Task poster lists acceptance responses as `{ items, next_cursor }`, including prior declined/selected states. |
 | POST | `/tasks/{task_id}/offers/{offer_id}/decline` | Poster declines a pending response; returns that response object and leaves the task open. |
 | POST | `/tasks/{task_id}/offers/{offer_id}/select` | Poster selects one pending response; returns the updated task, assigns the selected runner, and changes task to `ACCEPTED`. |
+| POST | `/tasks/{task_id}/submit` | Assigned runner changes an `ACCEPTED` task to `SUBMITTED`; records submission and auto-release timestamps. |
 
 Shared database configuration/session setup, the `{ error: { code, message, fields? } }` envelope, and the initial profile-table migration are also in place. Email/phone verification remain follow-up work; signup currently issues an access token immediately as the Figma contract specifies and therefore requires Supabase email confirmation to be disabled.
 
@@ -79,7 +80,7 @@ Shared database configuration/session setup, the `{ error: { code, message, fiel
 | GET | `/tasks/{task_id}/offers` | Requester auth; `limit?`, `cursor?` | `{ items, next_cursor }` | Requester sees pending and declined acceptances/counteroffers with public runner summary, amount, and response type. Never expose contact details before assignment. |
 | POST | `/tasks/{task_id}/offers/{offer_id}/decline` | Requester auth | `200 { offer }` | Marks only that response declined; task stays OPEN when there are no pending responses. |
 | POST | `/tasks/{task_id}/offers/{offer_id}/select` | Requester auth | `200 { task }` or `{ selection, top_up }` | Chooses a response. For an acceptance at posted price, assign atomically. For a counteroffer, return the difference and require top-up confirmation if amount exceeds funds held. Assignment occurs only after verified payment. |
-| POST | `/tasks/{task_id}/submit` | Bearer token | `200 Task (SUBMITTED)` | Assigned runner only. |
+| POST | `/tasks/{task_id}/submit` | Bearer token | `200 Task (SUBMITTED)` | Assigned runner only; sets `submitted_at` and configured `auto_release_at`. |
 | POST | `/tasks/{task_id}/confirm` | Bearer token | `200 Task (COMPLETED, payout_status=PENDING)` | Poster only; create one payout movement. Task completion and payout result remain separate. |
 | POST | `/tasks/{task_id}/cancel` | Bearer token | `200 Task (CANCELLED)` | Poster only before acceptance; refund exactly once if paid. |
 | GET | `/me/tasks` | `role`, `state?`, `limit?`, `cursor?` | `{ items: Task[], next_cursor }` | Own posted/running tasks. |
@@ -126,6 +127,7 @@ Counteroffers are visible in Figma but marked optional P2 in PRD v2; map the flo
 1. Settings, database session/migrations, error envelope, Supabase access-token verification, signup/login with required phone, `/me`, and payout-account persistence.
 2. Errand schema with pickup coordinates + display location, create/feed/detail/my-task queries, configured proximity filtering, and cursor pagination.
 3. Runner acceptance plus poster offer review, decline, and selection; these routes assume the task is already `OPEN`.
-4. Novac checkout + idempotent payment webhook; only then transition `PENDING_PAYMENT` to `OPEN`.
-5. Submit, cancel/refund, confirm/payout, and payment ledger. Add counteroffers/top-ups after this MVP loop if prioritized.
-6. P1 report/freeze, payout retry, auto-release/reconciliation, verification, and earnings.
+4. Runner submission and auto-release scheduling metadata.
+5. Novac checkout + idempotent payment webhook; only then transition `PENDING_PAYMENT` to `OPEN`.
+6. Cancel/refund, confirm/payout, and payment ledger. Add counteroffers/top-ups after this MVP loop if prioritized.
+7. P1 report/freeze, payout retry, auto-release/reconciliation, verification, and earnings.

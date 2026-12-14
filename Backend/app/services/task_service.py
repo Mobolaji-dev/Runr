@@ -1,4 +1,4 @@
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from uuid import UUID
 
 from fastapi import HTTPException, status
@@ -129,6 +129,22 @@ class TaskService:
         await self.session.commit()
         return self.to_response(task, TaskRole.POSTER)
 
+    async def submit(self, task_id: UUID, runner: User) -> TaskResponse:
+        task = await self.tasks.get_for_update(task_id)
+        if task is None:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Errand not found.")
+        if task.runner_id != runner.id:
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Only the assigned runner can submit this errand.")
+        if task.status != TaskStatus.ACCEPTED:
+            raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="This errand cannot be submitted in its current state.")
+        submitted_at = datetime.now(timezone.utc)
+        settings = get_settings()
+        task.status = TaskStatus.SUBMITTED
+        task.submitted_at = submitted_at
+        task.auto_release_at = submitted_at + timedelta(hours=settings.auto_release_hours)
+        await self.session.commit()
+        return self.to_response(task, TaskRole.RUNNER)
+
     @staticmethod
     def ensure_open_task(task: Task | None) -> None:
         if task is None:
@@ -191,7 +207,7 @@ class TaskService:
             accepted_at=task.accepted_at,
             submitted_at=task.submitted_at,
             completed_at=task.completed_at,
-            auto_release_at=None,
+            auto_release_at=task.auto_release_at,
             payout_status=None,
             payment=None,
         )

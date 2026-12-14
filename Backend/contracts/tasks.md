@@ -127,7 +127,7 @@ Requires a bearer token. The owner can load a private `PENDING_PAYMENT` draft; a
 }
 ```
 
-The server determines `your_role` and `allowed_actions`; the frontend should render only the actions returned by the API. In the current task slice, `allowed_actions` is empty because accept/submit/confirm/cancel routes are still to be implemented.
+The server determines `your_role` and `allowed_actions`; the frontend should render only the actions returned by the API. In the current task slice, `allowed_actions` is empty because task submit/confirm/cancel actions are not yet represented there.
 
 ## `GET /me/tasks`
 
@@ -135,7 +135,7 @@ Requires a bearer token and returns the signed-in user's posted tasks, including
 
 ## Task actions
 
-These actions are based on the Screen Specification. Runner acceptance and poster offer review/selection are implemented as documented in [the current task API contract](tasks-implemented.md). Submit, confirm, cancel, and payout retry remain planned; `allowed_actions` stays empty until those transitions are available.
+These actions are based on the Screen Specification. Runner acceptance, poster offer review/selection, and runner submission are implemented as documented in [the current task API contract](tasks-implemented.md). Confirm, cancel, and payout retry remain planned; `allowed_actions` stays empty until those transitions are available.
 
 | Method and path | Allowed caller / state | Effect |
 | --- | --- | --- |
