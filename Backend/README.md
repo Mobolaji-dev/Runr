@@ -26,15 +26,36 @@ Task transitions, payout state, and ledger movements are separate concerns. Mone
 Use Python 3.12 or newer.
 
 ```bash
+cd Backend
 python -m venv .venv
 source .venv/bin/activate
-pip install -r requirements.txt
-cp .env.example .env
+python -m pip install -r requirements-dev.txt
+test -f .env || cp .env.example .env
+```
+
+The current backend foundation exposes `/health`, `/auth/signup`, `/auth/login`, and `/me`. Supabase Auth owns credentials, password security, and access tokens; Runr stores the application profile. Signup requires `full_name`, `email`, `phone`, and `password`; phone number punctuation is normalized, while an international `+` prefix is preserved when supplied. The first database migration creates the profile table.
+
+Frontend request and response shapes for the implemented authentication endpoints are in [`contracts/`](contracts/README.md).
+
+Set `SUPABASE_URL` to the project root (for example, `https://<project-ref>.supabase.co`, without `/rest/v1`) and `SUPABASE_PUBLISHABLE_KEY` from the Supabase project API settings. Keep the publishable key in `.env`; never use or expose a service-role key in this app. For the hackathon flow, turn off **Confirm email** under Supabase Authentication settings so signup returns a session immediately. The request schema validates email format, requires a phone number, and checks passwords for at least eight characters, one letter, and one number. Supabase Auth still hashes and verifies passwords; Runr does not store them. Email ownership is not verified in this test flow, so turn confirmation back on before a public launch.
+
+`DATABASE_URL` points to the PostgreSQL database for Runr profiles. It can use local PostgreSQL or the Supabase project's database connection string. For local networks without IPv6, choose **Session pooler** in the Supabase Connect panel and copy that connection string into `.env`; the direct database endpoint may require IPv6. Keep the database password private. Standard `postgresql://` URLs are adapted to the asyncpg driver used by the app, including the common `sslmode` option. Use session mode for migrations; transaction mode is for short-lived/serverless connections.
+
+Apply the profile migration before starting the API:
+
+```bash
+alembic upgrade head
 uvicorn app.main:app --reload
 ```
 
-The initial scaffold exposes `/health`; product routes will be added against the supplied contract. Novac checkout, webhook, payout, refund, and account-resolution behavior must be verified from the provider documentation before implementing those calls.
+Run the backend test suite from the repository root (after installing dependencies in `Backend/.venv`):
+
+```bash
+Backend/.venv/bin/python -m pytest
+```
+
+Novac checkout, webhook, payout, refund, and account-resolution behavior must be verified from the provider documentation before implementing those calls.
 
 ## Branch workflow
 
-Work on `backend`, pull before starting a work session, and push backend changes to this branch. Merge to `main` only after the team agrees the feature works with the frontend.
+Work on `backend` and pull before starting a work session. Keep changes local for review; push only after the backend engineer has reviewed and approved them. Merge to `main` only after the team agrees the feature works with the frontend.

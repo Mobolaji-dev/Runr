@@ -1,6 +1,6 @@
 # Runr API Implementation Map
 
-This map translates the supplied Runr PRD v2 and Screen Specification into backend work. The Screen Specification remains the shared field and response contract; this file tracks implementation coverage and decisions. Paths are intentionally kept as specified (no `/api/v1` prefix) so the frontend can use the published routes directly.
+This map translates the supplied Runr PRD v2, Screen Specification, and the current Figma screen flows into backend work. The Screen Specification remains the shared field and response contract; this file tracks implementation coverage and decisions. The Figma guest-preview screens confirm that public discovery is part of the product. Paths are intentionally kept as specified (no `/api/v1` prefix) so the frontend can use the published routes directly.
 
 ## Shared contract
 
@@ -12,11 +12,47 @@ This map translates the supplied Runr PRD v2 and Screen Specification into backe
 - Public user data never includes a phone number. `counterparty_phone` is returned only to the poster/runner after acceptance.
 - The server calculates `fee_kobo`, `runner_receives_kobo`, role, and `allowed_actions`.
 
+## MVP boundary from the team discussion
+
+- MVP backend scope: errands, proximity-based discovery, escrow, and payment.
+- Proximity is a one-time discovery filter around an errand's pickup location; the transcript explicitly says this is not live tracking. Keep the search radius configurable within the discussed 100–150 m range; don't bake the uncertain number into route behavior.
+- The native-language assistant is not MVP backend scope. It can remain a pitch/demo concept until core functionality is complete.
+- Phone number is required at signup, in addition to name, email, and password.
+
+## Figma screen-to-backend coverage
+
+| Figma screen / state | Backend operation(s) | Notes |
+| --- | --- | --- |
+| Welcome; Email address; Choose your name; Create password | `POST /auth/signup` | Final request includes name, valid email, required phone, and password. Supabase email confirmation is off during the hackathon so signup returns a session immediately. |
+| Log in; Incorrect credentials | `POST /auth/login` | Return one generic credential error; the incorrect-credentials frame is UI error state, not a separate endpoint. |
+| Home dashboard; Marketplace · Running; All campus errands · Running | `GET /me`, `GET /me/dashboard`, proximity-filtered `GET /tasks`, `GET /me/tasks` | Dashboard counts and sections should come from server-owned task/payment state. |
+| Guest preview; Marketplace · Guest preview; Guest profile | `GET /config`, public proximity-filtered `GET /tasks`, public `GET /runners` | Browsing stays read-only while signed out. Runner cards expose only public display name, avatar, verified badge, and distance; no separate runner profile route is needed for the screens shown. |
+| Post an errand | `POST /tasks` then payment checkout/confirmation | Form fields: title, category, description/instructions, meeting point plus pickup coordinates, price, deadline, rules acknowledgement. The task must not enter the public feed until payment is verified. |
+| Collect a parcel · Runner details | `GET /tasks/{task_id}`, offer submission | Shows task detail and lets a runner accept the posted price or negotiate. |
+| Accept at posted price; Acceptance sent | `POST /tasks/{task_id}/accept` | Creates a pending acceptance response. It does not assign the runner until the requester chooses it. |
+| Negotiate; Send a counteroffer; Counteroffer sent | `POST /tasks/{task_id}/counteroffers` | Creates a pending price proposal. It does not reserve or assign the errand. |
+| Runner offers; one/both declined; No active offers | `GET /tasks/{task_id}/offers`; `POST .../decline`; `POST .../select` | Requester compares pending acceptances and counteroffers. Declined responses remain visible as declined; the errand stays open if all are declined. |
+| Confirm Tobi's offer | select response, then initiate top-up payment when needed | For a counteroffer above the posted amount, collect the difference and assign only after payment confirmation. |
+| Runner assigned · Tobi/Amara | `GET /tasks/{task_id}` and `GET /me/tasks` | Assignment occurs only after the poster chooses the runner and any required top-up is confirmed. |
+| Profile · Requesting/Running | `GET /me`, `GET /me/tasks`, payout-account routes | Profile summary and task-role lists; payout account management is specified in the Screen Specification. |
+
+Figma makes offer selection and counteroffers visible flows, while PRD v2 describes counteroffers as optional P2. The route design below maps those screens; implement counteroffers after the errand, proximity, escrow, and payment loop if time is tight.
+
 ## P0 endpoints
+
+### Implemented in the current local slice
+
+| Method | Path | Current behavior |
+| --- | --- | --- |
+| POST | `/auth/signup` | Requires full name, email, phone, and password; sends credentials to Supabase Auth, stores the Runr profile, and returns `{ token, user }`. |
+| POST | `/auth/login` | Delegates password verification and token issuance to Supabase Auth; invalid credentials share one response. |
+| GET | `/me` | Validates the bearer access token with Supabase Auth and returns the authenticated user's Runr profile. |
+
+Shared database configuration/session setup, the `{ error: { code, message, fields? } }` envelope, and the initial profile-table migration are also in place. Email/phone verification remain follow-up work; signup currently issues an access token immediately as the Figma contract specifies and therefore requires Supabase email confirmation to be disabled.
 
 | Method | Path | Request / query | Response | Implementation notes |
 | --- | --- | --- | --- | --- |
-| POST | `/auth/signup` | `{ full_name, email, phone, password }` | `201 { token, user }` | Normalize and uniquify email/phone; hash password; rate limit. |
+| POST | `/auth/signup` | `{ full_name, email, phone, password }` | `201 { token, user }` | Supabase Auth owns password hashing; normalize email/phone and reject duplicate email/phone; rate limiting remains follow-up work. |
 | POST | `/auth/login` | `{ email, password }` | `200 { token, user }` | Generic invalid-credentials response; rate limit. |
 | GET | `/me` | Bearer token | `200 User` | Mask payout account number to last four digits. |
 | GET | `/config` | Public | Fee, price bounds, categories, campus spots | Keep assumed fee and price limits configurable. |
@@ -24,10 +60,16 @@ This map translates the supplied Runr PRD v2 and Screen Specification into backe
 | GET | `/banks` | Bearer token | `200 [{ code, name }]` | Provider-backed bank list. |
 | POST | `/me/payout-account/resolve` | `{ bank_code, account_number }` | `200 { account_name }` | If provider resolve is unavailable, accept manually entered name and persist `name_verified: false`. |
 | PUT | `/me/payout-account` | `{ bank_code, account_number, account_name, password? }` | `200 { payout_account }` | Require account confirmation; mask number in response; password required when changing; block during active runner work. |
-| GET | `/tasks` | `category?`, `verified_only?`, `limit?`, `cursor?` | `{ items: TaskCard[], next_cursor }` | OPEN, unexpired, newest first; exclude own tasks. **Auth conflict is listed below.** |
-| POST | `/tasks` | `{ title, description, category, price_kobo, meeting_point, deadline, accepted_rules }` | `201 { task, payment: { checkout_url, reference, expires_at } }` | Require payout account; create PENDING_PAYMENT; calculate fee; no feed visibility until confirmed payment. |
+| GET | `/tasks` | `latitude`, `longitude`, `radius_m?`, `category?`, `verified_only?`, `limit?`, `cursor?` | `{ items: TaskCard[], next_cursor }` | Public read; OPEN, unexpired, within configured radius of supplied caller location; exclude own tasks and omit private/user-specific fields for anonymous callers. `radius_m` is bounded by server config (discussion suggested 100–150 m). |
+| GET | `/runners` | `latitude`, `longitude`, `radius_m?`, `verified_only?`, `limit?`, `cursor?` | `{ items: RunnerCard[], next_cursor }` | Public runner carousel used by signed-in and guest screens. Return only public display name, avatar, verified badge, and distance; no contact data. |
+| POST | `/tasks` | `{ title, description, category, price_kobo, meeting_point, pickup_latitude, pickup_longitude, deadline, accepted_rules }` | `201 { task, payment: { checkout_url, reference, expires_at } }` | Require payout account; create PENDING_PAYMENT; calculate fee; no feed visibility until confirmed payment. Coordinates support the agreed proximity feed; `meeting_point` remains the human-readable label. |
+| POST | `/tasks/{task_id}/payment/checkout` | Bearer token | `200 { checkout_url, reference, expires_at }` | Recreate/resume checkout only for the owning poster's PENDING_PAYMENT task. Needed for the Screen Specification's “Complete payment” action; verified webhook alone moves task to OPEN. |
 | GET | `/tasks/{task_id}` | Bearer token | `200 Task` | Derive role and actions; phone only for counterparties after acceptance. |
-| POST | `/tasks/{task_id}/accept` | Bearer token | `200 Task (ACCEPTED)` | Atomic OPEN conditional update; require payout account; prevent self-accept. |
+| POST | `/tasks/{task_id}/accept` | Bearer token | `201 { response }` | Runner submits acceptance at the posted price. Pending requester selection; does not assign runner. Prevent self-response and duplicate pending response. |
+| POST | `/tasks/{task_id}/counteroffers` | `{ amount_kobo }` | `201 { offer }` | Runner submits a proposed price; pending requester selection, no assignment yet. P2 in PRD; implement after core MVP loop if time is tight. |
+| GET | `/tasks/{task_id}/offers` | Requester auth; `limit?`, `cursor?` | `{ items, next_cursor }` | Requester sees pending and declined acceptances/counteroffers with public runner summary, amount, and response type. Never expose contact details before assignment. |
+| POST | `/tasks/{task_id}/offers/{offer_id}/decline` | Requester auth | `200 { offer }` | Marks only that response declined; task stays OPEN when there are no pending responses. |
+| POST | `/tasks/{task_id}/offers/{offer_id}/select` | Requester auth | `200 { task }` or `{ selection, top_up }` | Chooses a response. For an acceptance at posted price, assign atomically. For a counteroffer, return the difference and require top-up confirmation if amount exceeds funds held. Assignment occurs only after verified payment. |
 | POST | `/tasks/{task_id}/submit` | Bearer token | `200 Task (SUBMITTED)` | Assigned runner only. |
 | POST | `/tasks/{task_id}/confirm` | Bearer token | `200 Task (COMPLETED, payout_status=PENDING)` | Poster only; create one payout movement. Task completion and payout result remain separate. |
 | POST | `/tasks/{task_id}/cancel` | Bearer token | `200 Task (CANCELLED)` | Poster only before acceptance; refund exactly once if paid. |
@@ -49,11 +91,11 @@ This map translates the supplied Runr PRD v2 and Screen Specification into backe
 
 ## P2 endpoints
 
-The PRD describes manual dispute resolution and one counter-offer as optional P2. Their exact public API shapes are not specified in the screen contract; do not implement until P0/P1 is stable and the team approves an admin action contract.
+Counteroffers are visible in Figma but marked optional P2 in PRD v2; map the flow, but defer its implementation until the core errand, proximity, escrow, and payment loop works. Manual dispute resolution is optional P2. Admin dispute action routes are not specified in the screen contract.
 
 ## Task and money state rules
 
-- Task status: `PENDING_PAYMENT`, `OPEN`, `ACCEPTED`, `SUBMITTED`, `COMPLETED`, `CANCELLED`, `DISPUTED`, `REFUNDED`, `EXPIRED`.
+- Task status: `PENDING_PAYMENT`, `OPEN`, `ACCEPTED`, `SUBMITTED`, `COMPLETED`, `CANCELLED`, `DISPUTED`, `REFUNDED`, `EXPIRED`. Pending offers and counteroffers are a separate offer state; they do not change an OPEN task to ACCEPTED. A top-up-backed offer cannot assign the runner before payment is verified.
 - Payout status is separate: `null`, `PENDING`, `SUCCESS`, `FAILED`. A payout failure leaves funds held and can be retried; task `COMPLETED` means poster confirmation or auto-release fired, not that a transfer succeeded.
 - Every money movement is recorded in integer kobo with a unique provider reference, destination snapshot where relevant, status, and attempt count.
 - Payment success is accepted only from a verified webhook or a provider verification call. The checkout return URL is not evidence of payment.
@@ -62,16 +104,18 @@ The PRD describes manual dispute resolution and one counter-offer as optional P2
 
 ## Contract decisions to resolve before implementation
 
-1. **Anonymous browse conflict:** the PRD says browsing the feed needs no account; the Screen Specification says all calls except signup, login, and `GET /config` require a bearer token, and labels Browse as logged-in. Choose one rule and update the Screen Specification first. Recommendation: allow anonymous `GET /tasks` but omit user-specific fields/actions until authenticated.
-2. **Missing `COMPLETE_PAYMENT` action:** the screen shows “Complete payment” for a poster's `PENDING_PAYMENT` task, but `allowed_actions` does not enumerate it. Add it or define the UI behavior separately.
+1. **Anonymous browse:** Figma Guest preview explicitly allows browsing public errands and verified runners without an account. Treat `GET /tasks` and `GET /runners` as public; omit user-specific fields/actions and all contact data for anonymous callers.
+2. **Pending payment recovery:** map “Complete payment” on a `PENDING_PAYMENT` task to `POST /tasks/{task_id}/payment/checkout`; the response creates or resumes checkout, and payment confirmation still comes only from a verified provider event.
 3. **Payout failure states:** confirm that task remains `COMPLETED` while payout is `FAILED`, funds remain held, and the poster's detail copy reflects this. PRD v2 says this; avoid interpreting `COMPLETED` as paid out.
 4. **Provider boundary:** confirm Novac one-time checkout, webhook signature/event format, payment verification, payout, retry/idempotency, refund/reversal, account resolution, sandbox, and fee schedule before implementing provider calls.
-5. **Contract omissions:** exact response schemas for payout retry, cancellation/refund, webhook acknowledgements, and dispute resolution need provider/team confirmation before those endpoints are frozen.
+5. **Proximity inputs:** Figma shows a meeting-point label, while the team discussion requires nearby discovery around the errand. Store pickup coordinates as well as the display label and filter by caller location; keep radius configurable in the discussed 100–150 m range. Confirm the exact default radius and campus geospatial data source.
+6. **Counteroffer P2:** The Figma has negotiation screens, but PRD v2 labels counteroffers optional P2. Keep the route mapped and defer implementation past MVP core unless schedule allows.
+7. **Contract omissions:** exact response schemas for payout retry, cancellation/refund, webhook acknowledgements, top-up, and dispute resolution need provider/team confirmation before those endpoints are frozen.
 
 ## Suggested implementation order
 
-1. Settings, database session/migrations, error envelope, password hashing, access-token verification, signup/login, `/me`, and payout-account persistence.
-2. Public config, bank lookup/resolution adapter, task schema, create/feed/detail/my-task queries, cursor pagination.
+1. Settings, database session/migrations, error envelope, Supabase access-token verification, signup/login with required phone, `/me`, and payout-account persistence.
+2. Errand schema with pickup coordinates + display location, create/feed/detail/my-task queries, configured proximity filtering, and cursor pagination.
 3. Novac checkout + idempotent payment webhook; only then transition `PENDING_PAYMENT` to `OPEN`.
-4. Atomic accept, submit, cancel/refund, confirm/payout, and payment ledger.
+4. Core accept-at-posted-price/requester selection, submit, cancel/refund, confirm/payout, and payment ledger. Add counteroffers/top-ups after this MVP loop if prioritized.
 5. P1 report/freeze, payout retry, auto-release/reconciliation, verification, and earnings.
