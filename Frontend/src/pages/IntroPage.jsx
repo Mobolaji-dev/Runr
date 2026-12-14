@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { ArrowRight, Check, Eye, EyeOff, Loader2 } from 'lucide-react'
+import { ArrowRight, Check, ChevronLeft, Eye, EyeOff, Loader2 } from 'lucide-react'
 import { Link, Navigate } from 'react-router-dom'
 import campusHero from '../assets/images/campus-hero.jpg'
 import DesktopShowcasePanel from '../components/onboarding/DesktopShowcasePanel.jsx'
@@ -20,25 +20,29 @@ const STEP_COPY = {
     prefix: 'Welcome to ',
     highlight: 'Runr',
     suffix: '',
-    subtitle: 'Campus errands, escrow-backed',
+    subtitle: 'Campus errands, escrow-backed.',
+    helper: '',
   },
   password: {
     prefix: 'Create a ',
     highlight: 'password',
     suffix: '',
-    subtitle: 'Keep your Runr account secure',
+    subtitle: '',
+    helper: 'Use at least 8 characters to keep your account safe.',
   },
   fullName: {
     prefix: 'What’s your ',
     highlight: 'full name',
     suffix: '?',
-    subtitle: 'So students know who they’re dealing with',
+    subtitle: '',
+    helper: 'Shown to the other student on your errands.',
   },
   phone: {
-    prefix: 'Add your ',
+    prefix: 'What’s your ',
     highlight: 'phone number',
-    suffix: '',
-    subtitle: 'Shared only after an errand is accepted',
+    suffix: '?',
+    subtitle: '',
+    helper: 'Only shared after an errand is accepted.',
   },
 }
 
@@ -50,13 +54,21 @@ const STEP_COPY = {
  */
 function IntroPage() {
   const { values, setField, resetFlow } = useSignupFlow()
-  const { isSubmitting, errorMessage, submitSignup, clearError } = useSignup({
-    onSuccessReset: resetFlow,
-  })
-
   const [activeStep, setActiveStep] = useState('email')
   const [stepError, setStepError] = useState('')
+  const [stepErrorCode, setStepErrorCode] = useState('')
   const [showPassword, setShowPassword] = useState(false)
+
+  const { isSubmitting, errorMessage, submitSignup, clearError } = useSignup({
+    onSuccessReset: resetFlow,
+    onFieldError: ({ field, message, code }) => {
+      setStepError(message)
+      setStepErrorCode(code || '')
+      if (['email', 'password', 'fullName', 'phone'].includes(field)) {
+        setActiveStep(field)
+      }
+    },
+  })
 
   const emailRef = useRef(null)
   const passwordRef = useRef(null)
@@ -81,6 +93,7 @@ function IntroPage() {
 
   function jumpToStep(step) {
     setStepError('')
+    setStepErrorCode('')
     clearError()
     setActiveStep(step)
   }
@@ -88,6 +101,7 @@ function IntroPage() {
   function handleStepSubmit(event) {
     event.preventDefault()
     setStepError('')
+    setStepErrorCode('')
     clearError()
 
     if (activeStep === 'email') {
@@ -213,7 +227,7 @@ function IntroPage() {
       </div>
 
       {/* Desktop layout (lg+) — minimalist split with progressive inline fade signup */}
-      <div className="mx-auto hidden min-h-dvh w-full max-w-[1320px] flex-col justify-between px-10 py-7 lg:flex xl:px-14">
+      <div className="mx-auto hidden min-h-dvh w-full max-w-[1320px] flex-col gap-6 px-10 py-7 lg:flex xl:px-14">
         {/* Minimal top-left brand mark only (no navbar) */}
         <header className="flex h-[32px] shrink-0 items-center">
           <span className="inline-flex items-center gap-2">
@@ -227,22 +241,39 @@ function IntroPage() {
         </header>
 
         {/* Main 2-column split */}
-        <main className="my-auto grid h-[560px] max-h-[calc(100dvh-100px)] grid-cols-[minmax(0,44%)_1fr] items-center gap-10 xl:gap-14">
+        <main className="my-auto grid h-[540px] max-h-[calc(100dvh-112px)] grid-cols-[minmax(0,44%)_1fr] items-center gap-10 xl:gap-14">
           {/* Left progressive inline signup column */}
-          <section className="mx-auto w-full max-w-[372px]">
-            {/* Step heading fades smoothly when advancing */}
+          <section className="mx-auto w-full max-w-[372px] py-2">
+            {/* Clean, concise headline with normal body subtitle */}
             <div key={`heading-${activeStep}`} className="runr-pop-in">
               {stepIndex > 0 && (
-                <p className="mb-2 text-[11px] font-bold tracking-[0.12em] uppercase text-primary-link">
-                  Step {stepIndex + 1} of 4
-                </p>
+                <div className="mb-3 flex items-center gap-2.5">
+                  <button
+                    type="button"
+                    aria-label="Go back to previous step"
+                    onClick={() => {
+                      const prev = ['email', 'password', 'fullName', 'phone'][stepIndex - 1]
+                      if (prev) jumpToStep(prev)
+                    }}
+                    className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border border-line bg-surface text-ink transition-colors hover:border-ink/40 hover:bg-bg focus-visible:outline-2 focus-visible:outline-primary-link"
+                  >
+                    <Icon icon={ChevronLeft} size={17} strokeWidth={2.2} />
+                  </button>
+                  <p className="text-[11px] font-bold tracking-[0.12em] uppercase text-primary-link">
+                    Step {stepIndex + 1} of 4
+                  </p>
+                </div>
               )}
-              <h1 className="font-bricolage text-[32px] leading-[38px] font-extrabold tracking-[-1px] text-ink xl:text-[36px] xl:leading-[42px]">
+              <h1 className="font-bricolage text-[32px] leading-[38px] font-extrabold tracking-[-0.9px] text-ink xl:text-[36px] xl:leading-[42px]">
                 {copy.prefix}
                 <span className="text-primary-link">{copy.highlight}</span>
                 {copy.suffix}
-                <span className="block font-bold text-muted/65">{copy.subtitle}</span>
               </h1>
+              {copy.subtitle && (
+                <p className="mt-1.5 text-[15px] leading-[22px] font-medium text-muted">
+                  {copy.subtitle}
+                </p>
+              )}
             </div>
 
             <div className="mt-6 space-y-4">
@@ -424,7 +455,18 @@ function IntroPage() {
 
                 {activeError && (
                   <p role="alert" className="px-3 text-[12px] font-medium text-problem">
-                    {activeError}
+                    {activeError}{' '}
+                    {stepErrorCode === 'EMAIL_TAKEN' && (
+                      <Link to={ROUTES.LOGIN} className="font-bold text-primary-link underline">
+                        Log in instead
+                      </Link>
+                    )}
+                  </p>
+                )}
+
+                {copy.helper && !activeError && (
+                  <p className="px-3 text-[12px] leading-[17px] font-medium text-muted">
+                    {copy.helper}
                   </p>
                 )}
 
@@ -455,8 +497,8 @@ function IntroPage() {
                 </button>
               </form>
 
-              <div className="flex items-center justify-between gap-2 pt-1 text-[12px] leading-[18px] text-muted/80">
-                {activeStep === 'email' ? (
+              {activeStep === 'email' && (
+                <div className="pt-1 text-[12px] leading-[18px] text-muted/80">
                   <p>
                     Want to look around first?{' '}
                     <Link
@@ -466,19 +508,8 @@ function IntroPage() {
                       Explore as guest
                     </Link>
                   </p>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const prev = ['email', 'password', 'fullName', 'phone'][stepIndex - 1]
-                      if (prev) jumpToStep(prev)
-                    }}
-                    className="font-bold text-muted hover:text-ink"
-                  >
-                    ← Back
-                  </button>
-                )}
-              </div>
+                </div>
+              )}
             </div>
           </section>
 

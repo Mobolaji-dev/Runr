@@ -18,7 +18,7 @@ const FIELD_STEP_ORDER = [
  * State machine hook for submitting the 4-step sign-up payload (`idle | submitting | error | success`).
  * Maps API errors back to the earliest offending step or keeps them on step 4.
  */
-export function useSignup({ onSuccessReset } = {}) {
+export function useSignup({ onSuccessReset, onFieldError } = {}) {
   const navigate = useNavigate()
   const [status, setStatus] = useState('idle')
   const [errorMessage, setErrorMessage] = useState('')
@@ -64,9 +64,14 @@ export function useSignup({ onSuccessReset } = {}) {
         setStatus('error')
 
         if (err && err.code === 'EMAIL_TAKEN') {
+          const message = getErrorMessage(err)
+          if (onFieldError) {
+            onFieldError({ field: 'email', message, code: 'EMAIL_TAKEN' })
+            return
+          }
           navigate(ROUTES.SIGNUP_EMAIL, {
             state: {
-              serverError: getErrorMessage(err),
+              serverError: message,
               serverErrorCode: 'EMAIL_TAKEN',
             },
           })
@@ -77,6 +82,14 @@ export function useSignup({ onSuccessReset } = {}) {
           for (const entry of FIELD_STEP_ORDER) {
             if (err.fields[entry.field]) {
               const fieldError = String(err.fields[entry.field])
+              if (onFieldError) {
+                onFieldError({
+                  field: entry.field === 'full_name' ? 'fullName' : entry.field,
+                  message: fieldError,
+                  code: 'VALIDATION_ERROR',
+                })
+                return
+              }
               if (entry.route === ROUTES.SIGNUP_PHONE) {
                 setErrorMessage(fieldError)
               } else {
@@ -97,7 +110,7 @@ export function useSignup({ onSuccessReset } = {}) {
         isSubmittingRef.current = false
       }
     },
-    [navigate, onSuccessReset],
+    [navigate, onFieldError, onSuccessReset],
   )
 
   const clearError = useCallback(() => {
