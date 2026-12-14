@@ -48,15 +48,21 @@ Figma makes offer selection and counteroffers visible flows, while PRD v2 descri
 | POST | `/auth/login` | Delegates password verification and token issuance to Supabase Auth; invalid credentials share one response. |
 | GET | `/me` | Validates the bearer access token with Supabase Auth and returns the authenticated user's Runr profile. |
 | GET | `/config` | Returns configured fee and price limits, category values, and an empty campus-spot list until campus locations are supplied. |
-| POST | `/tasks` | Stores a private `PENDING_PAYMENT` draft and returns `payment: null`; checkout and payout-account gating are deferred. |
-| GET | `/tasks` | Public feed for paid, open, unexpired tasks; excludes the signed-in user's own tasks. It will remain empty until payment confirmation is implemented. |
-| GET | `/tasks/{task_id}` | Authenticated poster can read their draft; other users can read only an `OPEN` task. |
+| POST | `/tasks` | Stores a private `PENDING_PAYMENT` draft and returns `payment: null`; checkout starts through a separate route. |
+| POST | `/tasks/{task_id}/payment/checkout` | Creates or resumes a Novac hosted checkout for the poster's pending task. |
+| POST | `/tasks/{task_id}/payment/verify` | Verifies the saved Novac reference; successful payment opens the task and records a balanced ledger hold. |
+| GET | `/banks` | Returns Novac's Nigerian payout bank list as `{ code, name }`. |
+| GET | `/tasks` | Public feed for paid, open, unexpired tasks; excludes the signed-in user's own tasks. |
+| GET | `/tasks/{task_id}` | Authenticated poster can read their draft; other users can read only an `OPEN` task. Poster sees payment state; poster and assigned runner see payout state. |
 | GET | `/me/tasks` | Lists the signed-in user's posted task summaries, including payment-pending drafts. |
 | POST | `/tasks/{task_id}/accept` | Runner submits one pending acceptance at the posted price; returns the response object and does not assign the runner. |
 | GET | `/tasks/{task_id}/offers` | Task poster lists acceptance responses as `{ items, next_cursor }`, including prior declined/selected states. |
 | POST | `/tasks/{task_id}/offers/{offer_id}/decline` | Poster declines a pending response; returns that response object and leaves the task open. |
 | POST | `/tasks/{task_id}/offers/{offer_id}/select` | Poster selects one pending response; returns the updated task, assigns the selected runner, and changes task to `ACCEPTED`. |
 | POST | `/tasks/{task_id}/submit` | Assigned runner changes an `ACCEPTED` task to `SUBMITTED`; records submission and auto-release timestamps. |
+| PUT | `/me/payout-account` | Verifies and stores the signed-in runner's own 10-digit account; bank name is resolved from Novac and only the last four digits are returned. |
+| POST | `/tasks/{task_id}/release` | Poster releases a submitted task to the assigned runner's verified payout account through Novac. |
+| POST | `/tasks/{task_id}/release/verify` | Verifies the Novac transfer; only confirmed success completes the task and records the payout journal. |
 
 Shared database configuration/session setup, the `{ error: { code, message, fields? } }` envelope, and the initial profile-table migration are also in place. Email/phone verification remain follow-up work; signup currently issues an access token immediately as the Figma contract specifies and therefore requires Supabase email confirmation to be disabled.
 
@@ -67,24 +73,25 @@ Shared database configuration/session setup, the `{ error: { code, message, fiel
 | GET | `/me` | Bearer token | `200 User` | Mask payout account number to last four digits. |
 | GET | `/config` | Public | Fee, price bounds, categories, campus spots | Keep assumed fee and price limits configurable. |
 | GET | `/me/dashboard` | Bearer token | Counts, held/earned totals, attention list, recent OPEN tasks | Screen spec permits omitting this endpoint only if frontend derives dashboard from existing task reads. |
-| GET | `/banks` | Bearer token | `200 [{ code, name }]` | Provider-backed bank list. |
-| POST | `/me/payout-account/resolve` | `{ bank_code, account_number }` | `200 { account_name }` | If provider resolve is unavailable, accept manually entered name and persist `name_verified: false`. |
-| PUT | `/me/payout-account` | `{ bank_code, account_number, account_name, password? }` | `200 { payout_account }` | Require account confirmation; mask number in response; password required when changing; block during active runner work. |
+| GET | `/banks` | Bearer token | `200 [{ code, name }]` | Implemented; returns the Novac payout bank list for country code `NG`. |
+| PUT | `/me/payout-account` | `{ bank_code, account_number }` | `200 { bank_code, account_name, account_number_last4 }` | Implemented; Novac verifies account name before Runr stores the runner-owned payout destination. |
 | GET | `/tasks` | `latitude`, `longitude`, `radius_m?`, `category?`, `verified_only?`, `limit?`, `cursor?` | `{ items: TaskCard[], next_cursor }` | Public read; OPEN, unexpired, within configured radius of supplied caller location; exclude own tasks and omit private/user-specific fields for anonymous callers. `radius_m` is bounded by server config (discussion suggested 100–150 m). |
 | GET | `/runners` | `latitude`, `longitude`, `radius_m?`, `verified_only?`, `limit?`, `cursor?` | `{ items: RunnerCard[], next_cursor }` | Public runner carousel used by signed-in and guest screens. Return only public display name, avatar, verified badge, and distance; no contact data. |
 | POST | `/tasks` | `{ title, description, category, price_kobo, meeting_point, pickup_latitude, pickup_longitude, deadline, accepted_rules }` | `201 { task, payment: { checkout_url, reference, expires_at } }` | Require payout account; create PENDING_PAYMENT; calculate fee; no feed visibility until confirmed payment. Coordinates support the agreed proximity feed; `meeting_point` remains the human-readable label. |
-| POST | `/tasks/{task_id}/payment/checkout` | Bearer token | `200 { checkout_url, reference, expires_at }` | Recreate/resume checkout only for the owning poster's PENDING_PAYMENT task. Needed for the Screen Specification's “Complete payment” action; verified webhook alone moves task to OPEN. |
-| GET | `/tasks/{task_id}` | Bearer token | `200 Task` | Derive role and actions; phone only for counterparties after acceptance. |
+| POST | `/tasks/{task_id}/payment/checkout` | Bearer token | `200 { transaction_reference, amount_kobo, status, checkout_url }` | Implemented; persists an attempt before provider call and retries the same reference after an uncertain response. |
+| POST | `/tasks/{task_id}/payment/verify` | `{ transaction_reference }` | `200 { task_id, transaction_reference, payment_status, task_status, ledger_status }` | Implemented; server verifies status, reference, amount, and currency with Novac before task becomes OPEN and held funds are journaled. |
+| GET | `/tasks/{task_id}` | Bearer token | `200 Task` | Includes current payment/payout statuses for authorized parties; phone only for counterparties after acceptance. |
 | POST | `/tasks/{task_id}/accept` | Bearer token | `201 { response }` | Runner submits acceptance at the posted price. Pending requester selection; does not assign runner. Prevent self-response and duplicate pending response. |
 | POST | `/tasks/{task_id}/counteroffers` | `{ amount_kobo }` | `201 { offer }` | Runner submits a proposed price; pending requester selection, no assignment yet. P2 in PRD; implement after core MVP loop if time is tight. |
 | GET | `/tasks/{task_id}/offers` | Requester auth; `limit?`, `cursor?` | `{ items, next_cursor }` | Requester sees pending and declined acceptances/counteroffers with public runner summary, amount, and response type. Never expose contact details before assignment. |
 | POST | `/tasks/{task_id}/offers/{offer_id}/decline` | Requester auth | `200 { offer }` | Marks only that response declined; task stays OPEN when there are no pending responses. |
 | POST | `/tasks/{task_id}/offers/{offer_id}/select` | Requester auth | `200 { task }` or `{ selection, top_up }` | Chooses a response. For an acceptance at posted price, assign atomically. For a counteroffer, return the difference and require top-up confirmation if amount exceeds funds held. Assignment occurs only after verified payment. |
 | POST | `/tasks/{task_id}/submit` | Bearer token | `200 Task (SUBMITTED)` | Assigned runner only; sets `submitted_at` and configured `auto_release_at`. |
-| POST | `/tasks/{task_id}/confirm` | Bearer token | `200 Task (COMPLETED, payout_status=PENDING)` | Poster only; create one payout movement. Task completion and payout result remain separate. |
+| POST | `/tasks/{task_id}/release` | Bearer token | `200 { task_id, payout_reference, amount_kobo, status, message }` | Implemented; records a destination snapshot and attempt count. Unknown provider outcomes remain pending; known rejections can be retried as a new attempt. |
+| POST | `/tasks/{task_id}/release/verify` | Bearer token | `200 payout status` | Implemented; confirms reference, amount, and NGN currency. Task becomes COMPLETED only after Novac reports success. |
 | POST | `/tasks/{task_id}/cancel` | Bearer token | `200 Task (CANCELLED)` | Poster only before acceptance; refund exactly once if paid. |
 | GET | `/me/tasks` | `role`, `state?`, `limit?`, `cursor?` | `{ items: Task[], next_cursor }` | Own posted/running tasks. |
-| POST | `/webhooks/novac` | Signed provider event | Provider acknowledgement | Verify signature on raw bytes and idempotently process payment/transfer events. |
+| POST | `/webhooks/novac` | Signed provider event | Provider acknowledgement | Deferred until Novac webhook signature and event format are confirmed; frontend currently calls the server-side verification routes after redirect. |
 
 ## P1 endpoints
 
@@ -106,18 +113,18 @@ Counteroffers are visible in Figma but marked optional P2 in PRD v2; map the flo
 ## Task and money state rules
 
 - Task status: `PENDING_PAYMENT`, `OPEN`, `ACCEPTED`, `SUBMITTED`, `COMPLETED`, `CANCELLED`, `DISPUTED`, `REFUNDED`, `EXPIRED`. Pending offers and counteroffers are a separate offer state; they do not change an OPEN task to ACCEPTED. A top-up-backed offer cannot assign the runner before payment is verified.
-- Payout status is separate: `null`, `PENDING`, `SUCCESS`, `FAILED`. A payout failure leaves funds held and can be retried; task `COMPLETED` means poster confirmation or auto-release fired, not that a transfer succeeded.
+- Payout status is separate: `PENDING`, `PROCESSING`, `SUCCESSFUL`, `FAILED`. A payout failure leaves funds held and can be retried; task `COMPLETED` is set only after Novac confirms the transfer succeeded.
 - Every money movement is recorded in integer kobo with a unique provider reference, destination snapshot where relevant, status, and attempt count.
 - Payment success is accepted only from a verified webhook or a provider verification call. The checkout return URL is not evidence of payment.
 - A duplicate webhook, repeated confirmation, retry, or worker run must not double pay/refund.
-- No provider network call should be made while holding database row locks. Commit a unique movement/claim first, call Novac, then record the final or unknown outcome.
+- No provider network call should be made while holding database row locks. Checkout and payout attempts are persisted before provider calls; finalization reloads and locks the task and movement, then ignores already-final states.
 
 ## Contract decisions to resolve before implementation
 
 1. **Anonymous browse:** Figma Guest preview explicitly allows browsing public errands and verified runners without an account. Treat `GET /tasks` and `GET /runners` as public; omit user-specific fields/actions and all contact data for anonymous callers.
 2. **Pending payment recovery:** map “Complete payment” on a `PENDING_PAYMENT` task to `POST /tasks/{task_id}/payment/checkout`; the response creates or resumes checkout, and payment confirmation still comes only from a verified provider event.
-3. **Payout failure states:** confirm that task remains `COMPLETED` while payout is `FAILED`, funds remain held, and the poster's detail copy reflects this. PRD v2 says this; avoid interpreting `COMPLETED` as paid out.
-4. **Provider boundary:** confirm Novac one-time checkout, webhook signature/event format, payment verification, payout, retry/idempotency, refund/reversal, account resolution, sandbox, and fee schedule before implementing provider calls.
+3. **Payout failure states:** current contract leaves the task `SUBMITTED` while payout is `FAILED`; funds remain held and another release may be attempted after verifying failure.
+4. **Provider boundary:** Novac checkout, transaction verification, bank-account resolution, and transfers are implemented behind `app/providers/novac`. Verify the NGN amount unit with test credentials. Inbound webhook signature/event handling, refunds/reversals, and provider-specific retry guarantees remain follow-up work.
 5. **Proximity inputs:** Figma shows a meeting-point label, while the team discussion requires nearby discovery around the errand. Store pickup coordinates as well as the display label and filter by caller location; keep radius configurable in the discussed 100–150 m range. Confirm the exact default radius and campus geospatial data source.
 6. **Counteroffer P2:** The Figma has negotiation screens, but PRD v2 labels counteroffers optional P2. Keep the route mapped and defer implementation past MVP core unless schedule allows.
 7. **Contract omissions:** exact response schemas for payout retry, cancellation/refund, webhook acknowledgements, top-up, and dispute resolution need provider/team confirmation before those endpoints are frozen.
@@ -128,6 +135,6 @@ Counteroffers are visible in Figma but marked optional P2 in PRD v2; map the flo
 2. Errand schema with pickup coordinates + display location, create/feed/detail/my-task queries, configured proximity filtering, and cursor pagination.
 3. Runner acceptance plus poster offer review, decline, and selection; these routes assume the task is already `OPEN`.
 4. Runner submission and auto-release scheduling metadata.
-5. Novac checkout + idempotent payment webhook; only then transition `PENDING_PAYMENT` to `OPEN`.
-6. Cancel/refund, confirm/payout, and payment ledger. Add counteroffers/top-ups after this MVP loop if prioritized.
+5. Novac checkout, server-side transaction verification, and task payment ledger; only verified payments transition `PENDING_PAYMENT` to `OPEN`.
+6. Runner payout-account setup, poster release, Novac transfer verification, and payout ledger. Add inbound webhooks, refunds, and counteroffers/top-ups after this MVP loop if prioritized.
 7. P1 report/freeze, payout retry, auto-release/reconciliation, verification, and earnings.
