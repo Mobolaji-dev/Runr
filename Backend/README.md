@@ -48,6 +48,8 @@ alembic upgrade head
 uvicorn app.main:app --reload
 ```
 
+Set `CORS_ORIGINS` in `.env` to a comma-separated list of frontend origins (for example, `http://localhost:5173,http://127.0.0.1:5173`). Include only the scheme, host, and port, with no route path. The API uses this list for browser CORS and preflight requests; add the deployed frontend's exact origin when deploying.
+
 Run the backend test suite from the repository root (after installing dependencies in `Backend/.venv`):
 
 ```bash
