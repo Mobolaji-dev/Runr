@@ -1,6 +1,6 @@
 import { getToken } from '../utils/authToken.js'
 
-const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000').replace(/\/$/, '')
+const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || 'https://runr.pxxlspace.cv').replace(/\/$/, '')
 
 function normalizeFieldErrors(fields) {
   if (Array.isArray(fields)) {

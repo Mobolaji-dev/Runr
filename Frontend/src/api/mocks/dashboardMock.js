@@ -1,5 +1,5 @@
 import { applyForcedMockDelayAndErrors } from './forcedState.js'
-import { getCurrentMockSessionUser } from './mockStore.js'
+import { getStoredUser } from '../../utils/authToken.js'
 
 const LAGOS_TIME_ZONE = 'Africa/Lagos'
 
@@ -131,7 +131,7 @@ const BUSY_ATTENTION = [
  */
 export async function getDashboardMock({ signal } = {}) {
   const forcedState = await applyForcedMockDelayAndErrors({ signal })
-  const sessionUser = getCurrentMockSessionUser()
+  const sessionUser = getStoredUser()
 
   const user = sessionUser || {
     full_name: 'Ayo Adeyemi',
