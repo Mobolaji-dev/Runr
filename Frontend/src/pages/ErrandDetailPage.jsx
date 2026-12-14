@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
-import { ArrowLeft, Star } from 'lucide-react'
-import { useNavigate, useParams } from 'react-router-dom'
+import { ArrowLeft, Landmark, Star } from 'lucide-react'
+import { Link, useNavigate, useParams } from 'react-router-dom'
+import { hasSavedPayoutAccount } from '../api/payoutApi.js'
 import { getSenderRating } from '../api/reviewsApi.js'
 import AppLayout from '../components/ui/AppLayout.jsx'
 import Avatar from '../components/ui/Avatar.jsx'
@@ -30,6 +31,7 @@ function ErrandDetailPage() {
       return 'REQUESTING'
     }
   })
+  const [hasPayout, setHasPayout] = useState(() => hasSavedPayoutAccount())
 
   useEffect(() => {
     function syncMode() {
@@ -39,13 +41,32 @@ function ErrandDetailPage() {
         setMode('REQUESTING')
       }
     }
+    function syncPayout() {
+      setHasPayout(hasSavedPayoutAccount())
+    }
     window.addEventListener('runr-mode-change', syncMode)
     window.addEventListener('storage', syncMode)
+    window.addEventListener('runr-payout-change', syncPayout)
     return () => {
       window.removeEventListener('runr-mode-change', syncMode)
       window.removeEventListener('storage', syncMode)
+      window.removeEventListener('runr-payout-change', syncPayout)
     }
   }, [])
+
+  function handleRunnerAction(targetPath) {
+    if (!hasSavedPayoutAccount()) {
+      navigate(ROUTES.PAYOUT_ACCOUNT, {
+        state: {
+          returnTo: targetPath,
+          reason:
+            'Add your payout account before accepting or negotiating an errand so we know where to send your earnings.',
+        },
+      })
+      return
+    }
+    navigate(targetPath)
+  }
 
   const isRunning = mode === 'RUNNING'
   const deadline = formatDeadline(errand.deadline).replace(/^Due /, '').replace(':00 ', ' ')
@@ -152,6 +173,27 @@ function ErrandDetailPage() {
             : 'Runner payment stays held until you confirm the errand is done.'}
         </p>
 
+        {isSignedIn && isRunning && !hasPayout && (
+          <Link
+            to={ROUTES.PAYOUT_ACCOUNT}
+            state={{
+              returnTo: `/errands/${errand.id}`,
+              reason:
+                'Add your payout account before accepting or negotiating an errand so we know where to send your earnings.',
+            }}
+            className="flex items-start gap-3 rounded-[16px] border border-held/20 bg-held-tint px-4 py-3.5 text-[13px] leading-[19px] text-held transition-colors hover:border-held/40 focus-visible:outline-2 focus-visible:outline-held"
+          >
+            <Icon icon={Landmark} size={18} className="mt-0.5 shrink-0 text-held" />
+            <span className="min-w-0 flex-1">
+              <strong className="block font-bold">Payout account required</strong>
+              <span className="mt-0.5 block font-medium">
+                Add your bank details first so you can accept errands and receive your payout.{' '}
+                <span className="underline">Set up now</span>
+              </span>
+            </span>
+          </Link>
+        )}
+
         {isSignedIn && !isRunning ? (
           <Button
             variant="secondary"
@@ -178,14 +220,18 @@ function ErrandDetailPage() {
         <div className="fixed inset-x-0 bottom-0 z-20 bg-bg/95 px-6 pt-2 pb-[calc(16px+env(safe-area-inset-bottom))] backdrop-blur-xs">
           <div className="mx-auto max-w-app space-y-2">
             <Button
-              to={`/errands/${errand.id}/accepted`}
+              type="button"
+              onClick={() => handleRunnerAction(`/errands/${errand.id}/accepted`)}
               className="h-[50px] rounded-[13px] text-[15px]"
             >
-              Accept {formatNaira(errand.price_kobo)}
+              {hasPayout
+                ? `Accept ${formatNaira(errand.price_kobo)}`
+                : `Add payout account to accept ${formatNaira(errand.price_kobo)}`}
             </Button>
             <Button
+              type="button"
               variant="secondary"
-              to={counterofferPath(errand.id)}
+              onClick={() => handleRunnerAction(counterofferPath(errand.id))}
               className="h-[50px] rounded-[13px] border-line text-[15px]"
             >
               Negotiate

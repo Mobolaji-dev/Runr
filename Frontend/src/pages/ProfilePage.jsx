@@ -1,10 +1,11 @@
-import { useState } from 'react'
-import { ChevronLeft, Smile } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { ChevronLeft, ChevronRight, Smile } from 'lucide-react'
 import { Link, useNavigate } from 'react-router-dom'
 import Avatar from '../components/ui/Avatar.jsx'
 import Button from '../components/ui/Button.jsx'
 import Icon from '../components/ui/Icon.jsx'
 import { getCurrentSessionUser } from '../api/authApi.js'
+import { getSavedPayoutAccount } from '../api/payoutApi.js'
 import { ROUTES } from '../routes.js'
 import { getFirstName } from '../utils/getFirstName.js'
 import { hasToken, logout } from '../utils/authToken.js'
@@ -72,6 +73,15 @@ function SignedInProfilePage() {
       return user.current_mode || 'REQUESTING'
     }
   })
+  const [savedPayout, setSavedPayout] = useState(() => getSavedPayoutAccount())
+
+  useEffect(() => {
+    function syncPayout() {
+      setSavedPayout(getSavedPayoutAccount())
+    }
+    window.addEventListener('runr-payout-change', syncPayout)
+    return () => window.removeEventListener('runr-payout-change', syncPayout)
+  }, [])
 
   const isRunning = mode === 'RUNNING'
   const firstName = getFirstName(user.full_name, 'Comrade')
@@ -79,9 +89,9 @@ function SignedInProfilePage() {
     typeof user.phone === 'string' && user.phone.length >= 4
       ? `${user.phone.slice(0, 4)} ••• ••• ${user.phone.slice(-4)}`
       : 'Not added'
-  const rawMaskedAccount = user.payout_account?.account_number_masked || ''
-  const maskedAccount = rawMaskedAccount
-    ? `•••• ${rawMaskedAccount.slice(-4)}`
+  const rawMaskedAccount = savedPayout?.account_number_masked || ''
+  const payoutSummary = savedPayout && rawMaskedAccount
+    ? `${savedPayout.bank_name ? `${savedPayout.bank_name} · ` : ''}•••• ${rawMaskedAccount.slice(-4)}`
     : 'Not added'
 
   function handleModeChange(nextMode) {
@@ -182,10 +192,29 @@ function SignedInProfilePage() {
                 <dd className="text-right font-medium text-muted">{maskedPhone}</dd>
               </div>
               {isRunning && (
-                <div className="flex min-h-[42px] items-center justify-between gap-4 text-small">
+                <div className="flex min-h-[46px] items-center justify-between gap-4 text-small">
                   <dt className="font-bold text-ink">Payout account</dt>
-                  <dd className="font-numbers text-right font-medium text-muted">
-                    {maskedAccount}
+                  <dd className="text-right">
+                    <Link
+                      to={ROUTES.PAYOUT_ACCOUNT}
+                      state={{ returnTo: ROUTES.PROFILE }}
+                      className="inline-flex min-h-tap items-center gap-1 rounded-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-primary-link"
+                    >
+                      <span
+                        className={
+                          savedPayout
+                            ? 'font-numbers text-muted'
+                            : 'font-bold text-primary-link'
+                        }
+                      >
+                        {savedPayout ? payoutSummary : 'Add payout account'}
+                      </span>
+                      <Icon
+                        icon={ChevronRight}
+                        size={16}
+                        className={savedPayout ? 'text-muted' : 'text-primary-link'}
+                      />
+                    </Link>
                   </dd>
                 </div>
               )}

@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from 'react'
-import { ArrowRight, Bell, ChevronRight, Lock, MapPin, Star } from 'lucide-react'
+import { ArrowRight, Bell, ChevronRight, Landmark, Lock, MapPin, Star } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { getDashboardMock } from '../api/mocks/dashboardMock.js'
+import { hasSavedPayoutAccount } from '../api/payoutApi.js'
 import { getRunnerRating, getSenderRating } from '../api/reviewsApi.js'
 import AppLayout from '../components/ui/AppLayout.jsx'
 import Avatar from '../components/ui/Avatar.jsx'
@@ -29,6 +30,7 @@ function HomePage() {
     try { return window.localStorage.getItem('runr_preview_mode') || '' } catch { return '' }
   })
   const [, setRatingTick] = useState(0)
+  const [hasPayout, setHasPayout] = useState(() => hasSavedPayoutAccount())
 
   useEffect(() => {
     function syncMode() {
@@ -37,13 +39,18 @@ function HomePage() {
     function syncRatings() {
       setRatingTick((n) => n + 1)
     }
+    function syncPayout() {
+      setHasPayout(hasSavedPayoutAccount())
+    }
     window.addEventListener('runr-mode-change', syncMode)
     window.addEventListener('storage', syncMode)
     window.addEventListener('runr-rating-change', syncRatings)
+    window.addEventListener('runr-payout-change', syncPayout)
     return () => {
       window.removeEventListener('runr-mode-change', syncMode)
       window.removeEventListener('storage', syncMode)
       window.removeEventListener('runr-rating-change', syncRatings)
+      window.removeEventListener('runr-payout-change', syncPayout)
     }
   }, [])
 
@@ -272,6 +279,30 @@ function HomePage() {
               )}
             </section>
 
+            {isRunning && !hasPayout && (
+              <Link
+                to={ROUTES.PAYOUT_ACCOUNT}
+                state={{
+                  returnTo: ROUTES.HOME,
+                  reason: 'Add your payout account before accepting errands so we can send your earnings.',
+                }}
+                className="flex min-h-[64px] items-center gap-3 rounded-[15px] border border-held/20 bg-held-tint px-3.5 py-3 transition-colors hover:border-held/40 focus-visible:outline-2 focus-visible:outline-held"
+              >
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px] bg-surface text-held">
+                  <Icon icon={Landmark} size={20} strokeWidth={1.8} />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block text-[14px] leading-[19px] font-bold text-ink">
+                    Add your payout account
+                  </span>
+                  <span className="mt-0.5 block text-[12.5px] leading-[17px] font-medium text-held">
+                    Required before you can accept any campus errand.
+                  </span>
+                </span>
+                <Icon icon={ChevronRight} size={20} className="shrink-0 text-held" />
+              </Link>
+            )}
+
             {isRunning && (
               <div className="rounded-[15px] bg-tint-green px-4 py-3 text-[13px] leading-[18px] text-muted">
                 <strong className="block text-[14px] leading-[20px] font-bold text-on-primary-surface">
@@ -297,7 +328,11 @@ function HomePage() {
                   return (
                     <Link
                       key={item.task_id}
-                      to={errandDetailPath(item.task_id)}
+                      to={
+                        item.action === 'FIX_PAYOUT'
+                          ? ROUTES.PAYOUT_ACCOUNT
+                          : errandDetailPath(item.task_id)
+                      }
                       className="flex min-h-[64px] items-center gap-3 rounded-[15px] border border-line bg-surface px-3 py-2.5 transition-colors hover:border-primary-link focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
                     >
                       <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px] bg-held-tint text-held">
