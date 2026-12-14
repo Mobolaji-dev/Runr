@@ -50,7 +50,7 @@ function LoginPage() {
     }
 
     const result = await submitLogin({ email, password })
-    if (!result.ok && result.code === 'INVALID_CREDENTIALS') {
+    if (!result.ok && ['INVALID_CREDENTIALS', 'UNAUTHENTICATED'].includes(result.code)) {
       setPassword('')
       window.requestAnimationFrame(() => {
         passwordInputRef.current?.focus()

@@ -6,7 +6,7 @@ import {
   setMockSession,
   verifyMockUserPassword,
 } from './mockStore.js'
-import { normalizeNigerianPhone } from '../../utils/normalizeNigerianPhone.js'
+import { normalizePhoneNumber } from '../../utils/normalizePhoneNumber.js'
 import { validateEmail } from '../../utils/validateEmail.js'
 import { validateFullName } from '../../utils/validateFullName.js'
 import { validatePassword } from '../../utils/validatePassword.js'
@@ -40,7 +40,7 @@ export async function mockSignup({ full_name, email, phone, password }) {
   if (!nameCheck.isValid) {
     fields.full_name = nameCheck.error
   }
-  const phoneCheck = normalizeNigerianPhone(normalizedPhone)
+  const phoneCheck = normalizePhoneNumber(normalizedPhone)
   if (!phoneCheck.isValid) {
     fields.phone = phoneCheck.error
   }
@@ -68,8 +68,8 @@ export async function mockSignup({ full_name, email, phone, password }) {
   if (normalizedEmail.endsWith('@taken.test') || emailTakenInStore) {
     throw {
       status: 409,
-      code: 'EMAIL_TAKEN',
-      error: { code: 'EMAIL_TAKEN' },
+      code: 'CONFLICT',
+      error: { code: 'CONFLICT', message: 'Email or phone is already registered.' },
     }
   }
 
@@ -78,13 +78,13 @@ export async function mockSignup({ full_name, email, phone, password }) {
   )
   if (
     phoneCheck.normalized === '+2348000000000' ||
-    normalizedPhone === '08000000000' ||
+    phoneCheck.normalized === '08000000000' ||
     phoneTakenInStore
   ) {
     throw {
       status: 409,
-      code: 'PHONE_TAKEN',
-      error: { code: 'PHONE_TAKEN' },
+      code: 'CONFLICT',
+      error: { code: 'CONFLICT', message: 'Email or phone is already registered.' },
     }
   }
 

@@ -1,12 +1,12 @@
 import { useEffect, useId, useRef, useState } from 'react'
-import { Navigate, useLocation } from 'react-router-dom'
+import { Link, Navigate, useLocation } from 'react-router-dom'
 import StepScreen from '../../components/onboarding/StepScreen.jsx'
 import Input from '../../components/ui/Input.jsx'
 import { useSignup } from '../../hooks/useSignup.js'
 import { useSignupFlow } from '../../hooks/useSignupFlow.js'
 import { ROUTES } from '../../routes.js'
 import { hasToken } from '../../utils/authToken.js'
-import { normalizeNigerianPhone } from '../../utils/normalizeNigerianPhone.js'
+import { normalizePhoneNumber } from '../../utils/normalizePhoneNumber.js'
 import { validateEmail } from '../../utils/validateEmail.js'
 import { validateFullName } from '../../utils/validateFullName.js'
 import { validatePassword } from '../../utils/validatePassword.js'
@@ -25,7 +25,7 @@ function SignupPhonePage() {
   const inputRef = useRef(null)
   const location = useLocation()
   const { stepCount, values, setField, resetFlow } = useSignupFlow()
-  const { isSubmitting, errorMessage, submitSignup, clearError } = useSignup({
+  const { isSubmitting, errorMessage, errorCode, submitSignup, clearError } = useSignup({
     onSuccessReset: resetFlow,
   })
 
@@ -52,7 +52,7 @@ function SignupPhonePage() {
   const routeState = location.state || {}
   const activeRouteError = !dismissedRouteError ? routeState.serverError : ''
 
-  const validation = normalizeNigerianPhone(values.phone)
+  const validation = normalizePhoneNumber(values.phone)
   const shouldShowLocalError = (hasBlurred || hasSubmitted) && !validation.isValid
   const displayedError =
     errorMessage || activeRouteError || (shouldShowLocalError ? validation.error : '')
@@ -77,12 +77,6 @@ function SignupPhonePage() {
     submitSignup(values)
   }
 
-  const phonePrefix = (
-    <span className="shrink-0 text-body font-bold text-muted select-none" aria-hidden="true">
-      +234
-    </span>
-  )
-
   return (
     <StepScreen
       step={4}
@@ -98,17 +92,21 @@ function SignupPhonePage() {
         id={inputId}
         inputRef={inputRef}
         variant="underline"
-        leadingAddon={phonePrefix}
         type="tel"
         inputMode="tel"
         autoComplete="tel"
-        placeholder="803 123 4567"
-        hint="Only shown to the other person once an errand is accepted."
+        placeholder="+234 803 123 4567"
+        hint="Use 7–15 digits. Spaces and punctuation are removed. Only shown after an errand is accepted."
         value={values.phone}
         onChange={handleChange}
         onBlur={() => setHasBlurred(true)}
         error={displayedError}
       />
+      {errorCode === 'CONFLICT' && (
+        <p className="mt-3 text-small text-muted">
+          Already have an account? <Link to={ROUTES.LOGIN} className="font-bold text-primary-link underline">Log in</Link>
+        </p>
+      )}
     </StepScreen>
   )
 }

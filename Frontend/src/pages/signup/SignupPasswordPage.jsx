@@ -81,6 +81,7 @@ function SignupPasswordPage() {
         variant="underline"
         leadingIcon={Lock}
         type="password"
+        maxLength={128}
         autoComplete="new-password"
         value={values.password}
         onChange={handleChange}
@@ -90,6 +91,7 @@ function SignupPasswordPage() {
 
       <PasswordRules
         hasMinLength={validation.hasMinLength}
+        hasMaxLength={validation.hasMaxLength}
         hasLetterAndNumber={validation.hasLetterAndNumber}
       />
     </StepScreen>
