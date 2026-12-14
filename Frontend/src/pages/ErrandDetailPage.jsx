@@ -1,6 +1,6 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { ArrowLeft } from 'lucide-react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { useNavigate, useParams } from 'react-router-dom'
 import AppLayout from '../components/ui/AppLayout.jsx'
 import Button from '../components/ui/Button.jsx'
 import CategoryIllustration from '../components/ui/CategoryIllustration.jsx'
@@ -12,57 +12,152 @@ import { formatNaira } from '../utils/formatNaira.js'
 import { getCategoryLabel } from '../utils/categoryLabels.js'
 import { hasToken } from '../utils/authToken.js'
 
+/**
+ * Errand detail screen matching Figma node 40:2098 ("Collect a parcel · Runner details").
+ */
 function ErrandDetailPage() {
   const { id } = useParams()
   const navigate = useNavigate()
   const errand = findDemoErrand(id)
   const isSignedIn = hasToken()
-  const [mode] = useState(() => {
-    try { return window.localStorage.getItem('runr_preview_mode') || 'REQUESTING' } catch { return 'REQUESTING' }
+  const [mode, setMode] = useState(() => {
+    try {
+      return window.localStorage.getItem('runr_preview_mode') || 'REQUESTING'
+    } catch {
+      return 'REQUESTING'
+    }
   })
+
+  useEffect(() => {
+    function syncMode() {
+      try {
+        setMode(window.localStorage.getItem('runr_preview_mode') || 'REQUESTING')
+      } catch {
+        setMode('REQUESTING')
+      }
+    }
+    window.addEventListener('runr-mode-change', syncMode)
+    window.addEventListener('storage', syncMode)
+    return () => {
+      window.removeEventListener('runr-mode-change', syncMode)
+      window.removeEventListener('storage', syncMode)
+    }
+  }, [])
+
   const isRunning = mode === 'RUNNING'
   const deadline = formatDeadline(errand.deadline).replace(/^Due /, '').replace(':00 ', ' ')
 
   return (
-    <AppLayout hideNav className="pb-40 pt-3">
-      <div className="space-y-5">
-        <header className="flex items-center justify-between gap-2">
-          <button type="button" onClick={() => navigate(-1)} className="inline-flex min-h-tap items-center gap-2 text-heading font-bold text-ink"><Icon icon={ArrowLeft} /> Campus errands</button>
-          {isSignedIn && <span className="rounded-pill bg-primary-tint px-4 py-2 text-small font-bold text-primary-link">{isRunning ? 'Running' : 'Requesting'} mode</span>}
+    <AppLayout hideNav className="px-6 pt-3 pb-40">
+      <div className="space-y-4">
+        <header className="flex h-[44px] items-center justify-between gap-2">
+          <button
+            type="button"
+            onClick={() => navigate(-1)}
+            className="inline-flex min-h-tap items-center gap-[7px] text-[13px] leading-[18px] font-bold text-ink focus-visible:outline-2 focus-visible:outline-primary-link"
+          >
+            <Icon icon={ArrowLeft} size={18} strokeWidth={2} />
+            <span>Campus errands</span>
+          </button>
+          {isSignedIn && (
+            <span className="rounded-pill bg-tint-green px-2.5 py-1 text-[11px] leading-[15px] font-bold text-primary-link">
+              {isRunning ? 'Running' : 'Requesting'} mode
+            </span>
+          )}
         </header>
 
-        <section className="relative overflow-hidden rounded-lg bg-tint-green p-5">
-          <div className="flex items-center justify-between gap-3 text-small font-bold text-primary-link"><span>{getCategoryLabel(errand.category)}</span><span>Open</span></div>
-          <h1 className="mt-5 max-w-[80%] text-display font-extrabold text-ink">{errand.title}</h1>
-          <p className="mt-4 text-body text-muted">Posted offer</p>
-          <p className="font-numbers text-amount font-extrabold text-ink">{formatNaira(errand.price_kobo)}</p>
-          <CategoryIllustration category={errand.category} className="absolute bottom-5 right-2 h-24 w-24 !bg-transparent" />
+        <section className="relative overflow-hidden rounded-[20px] bg-tint-green px-5 py-4">
+          <div className="flex items-center justify-between gap-3">
+            <span className="text-[11px] leading-[14px] font-bold tracking-[0.4px] uppercase text-primary-link">
+              {getCategoryLabel(errand.category)}
+            </span>
+            <span className="rounded-pill bg-surface/65 px-2.5 py-0.5 text-[11px] leading-[16px] font-bold text-primary-link">
+              Open
+            </span>
+          </div>
+
+          <h1 className="font-bricolage mt-3 max-w-[82%] text-[34px] leading-[38px] font-extrabold tracking-[-1px] text-ink">
+            {errand.title}
+          </h1>
+
+          <p className="mt-3 text-[12px] leading-[16px] font-medium text-muted">Posted offer</p>
+          <p className="font-numbers mt-0.5 text-[34px] leading-[38px] font-extrabold text-ink">
+            {formatNaira(errand.price_kobo)}
+          </p>
+
+          <CategoryIllustration
+            category={errand.category}
+            className="pointer-events-none absolute right-3 bottom-3 !h-[74px] !w-[74px] !bg-transparent"
+          />
         </section>
 
-        <dl className="space-y-3 rounded-lg border border-line bg-surface p-4 text-body">
-          <div className="flex justify-between gap-4"><dt className="text-muted">Pickup</dt><dd className="text-right font-bold text-ink">{errand.meeting_point}</dd></div>
-          <div className="flex justify-between gap-4"><dt className="text-muted">Drop-off</dt><dd className="text-right font-bold text-ink">{errand.dropoff_point}</dd></div>
-          <div className="flex justify-between gap-4"><dt className="text-muted">Deadline</dt><dd className="text-right font-bold text-ink">{deadline}</dd></div>
+        <dl className="space-y-3 rounded-[18px] border border-line bg-surface px-4 py-3.5 text-[14px] leading-[20px]">
+          <div className="flex justify-between gap-4">
+            <dt className="font-medium text-muted">Pickup</dt>
+            <dd className="text-right font-bold text-ink">{errand.meeting_point}</dd>
+          </div>
+          <div className="flex justify-between gap-4">
+            <dt className="font-medium text-muted">Drop-off</dt>
+            <dd className="text-right font-bold text-ink">{errand.dropoff_point}</dd>
+          </div>
+          <div className="flex justify-between gap-4">
+            <dt className="font-medium text-muted">Deadline</dt>
+            <dd className="text-right font-bold text-ink">{deadline}</dd>
+          </div>
         </dl>
 
-        <section className="rounded-lg border border-line bg-surface p-4">
-          <h2 className="text-heading font-bold text-ink">Instructions</h2>
-          <p className="mt-3 text-body leading-6 text-muted">{errand.description}</p>
+        <section className="rounded-[18px] border border-line bg-surface px-4 py-3.5">
+          <h2 className="text-[15px] leading-[20px] font-bold text-ink">Instructions</h2>
+          <p className="mt-2 text-[14px] leading-[20px] font-medium text-muted">
+            {errand.description}
+          </p>
         </section>
 
-        <p className="rounded-lg bg-primary-tint p-4 text-body leading-6 text-muted">
-          {isRunning ? 'Wait for the requester to choose you before heading to the pickup.' : 'Runner payment stays held until you confirm the errand is done.'}
+        <p className="rounded-[16px] bg-tint-green px-4 py-3.5 text-[13px] leading-[19px] font-medium text-muted">
+          {isRunning
+            ? 'Wait for the requester to choose you before heading to the pickup.'
+            : 'Runner payment stays held until you confirm the errand is done.'}
         </p>
 
         {isSignedIn && !isRunning ? (
-          <Button variant="secondary" to={errandOffersPath(errand.id)}>View runner offers</Button>
+          <Button
+            variant="secondary"
+            to={errandOffersPath(errand.id)}
+            className="h-[50px] rounded-[13px] text-[15px]"
+          >
+            View runner offers
+          </Button>
         ) : null}
-        {!isSignedIn && <Button to={ROUTES.LOGIN}>Log in to respond</Button>}
-        {!isSignedIn && <p className="text-center text-small text-muted">This is a local design preview. No errand action is submitted.</p>}
+
+        {!isSignedIn && (
+          <div className="space-y-2 pt-2">
+            <Button to={ROUTES.LOGIN} className="h-[50px] rounded-[13px] text-[15px]">
+              Log in to respond
+            </Button>
+            <p className="text-center text-caption text-muted">
+              This is a local design preview. No errand action is submitted.
+            </p>
+          </div>
+        )}
       </div>
+
       {isSignedIn && isRunning && (
-        <div className="fixed inset-x-0 bottom-0 z-20 space-y-2 px-4 pb-[calc(16px+env(safe-area-inset-bottom))]">
-          <div className="mx-auto max-w-app"><Button to={`/errands/${errand.id}/accepted`}>Accept {formatNaira(errand.price_kobo)}</Button><Button variant="secondary" to={counterofferPath(errand.id)} className="mt-2">Negotiate</Button></div>
+        <div className="fixed inset-x-0 bottom-0 z-20 bg-bg/95 px-6 pt-2 pb-[calc(16px+env(safe-area-inset-bottom))] backdrop-blur-xs">
+          <div className="mx-auto max-w-app space-y-2">
+            <Button
+              to={`/errands/${errand.id}/accepted`}
+              className="h-[50px] rounded-[13px] text-[15px]"
+            >
+              Accept {formatNaira(errand.price_kobo)}
+            </Button>
+            <Button
+              variant="secondary"
+              to={counterofferPath(errand.id)}
+              className="h-[50px] rounded-[13px] border-line text-[15px]"
+            >
+              Negotiate
+            </Button>
+          </div>
         </div>
       )}
     </AppLayout>

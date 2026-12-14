@@ -63,3 +63,19 @@ export function runnerAssignedPath(id, runner = 'amara') {
 export function counterofferPath(id) {
   return `${errandDetailPath(id)}/counteroffer`
 }
+
+export function escrowPaymentPath(id, runner = 'amara', priceKobo) {
+  const params = new URLSearchParams({ runner })
+  if (typeof priceKobo === 'number' && priceKobo > 0) {
+    params.set('price', String(priceKobo))
+  }
+  return `${errandDetailPath(id)}/pay?${params.toString()}`
+}
+
+export function errandTrackPath(id, runner = 'amara') {
+  return `${errandDetailPath(id)}/track?runner=${encodeURIComponent(runner)}`
+}
+
+export function runnerTrackPath(id, runner = 'amara') {
+  return `${errandDetailPath(id)}/run?runner=${encodeURIComponent(runner)}`
+}

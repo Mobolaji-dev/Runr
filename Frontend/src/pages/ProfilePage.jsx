@@ -1,12 +1,13 @@
 import { useState } from 'react'
 import { ChevronLeft, Smile } from 'lucide-react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import Avatar from '../components/ui/Avatar.jsx'
+import Button from '../components/ui/Button.jsx'
 import Icon from '../components/ui/Icon.jsx'
 import { getCurrentSessionUser } from '../api/authApi.js'
 import { ROUTES } from '../routes.js'
 import { getFirstName } from '../utils/getFirstName.js'
-import { hasToken } from '../utils/authToken.js'
+import { hasToken, logout } from '../utils/authToken.js'
 
 function ProfilePage() {
   if (!hasToken()) return <GuestProfilePage />
@@ -62,6 +63,7 @@ function GuestProfilePage() {
  * and 19:367 ("Profile · Running").
  */
 function SignedInProfilePage() {
+  const navigate = useNavigate()
   const user = getCurrentSessionUser() || {}
   const [mode, setMode] = useState(() => {
     try {
@@ -90,6 +92,11 @@ function SignedInProfilePage() {
       /* local preview preference only */
     }
     window.dispatchEvent(new Event('runr-mode-change'))
+  }
+
+  function handleSignOut() {
+    logout()
+    navigate(ROUTES.LOGIN, { replace: true })
   }
 
   return (
@@ -185,9 +192,19 @@ function SignedInProfilePage() {
             </dl>
           </section>
 
-          <p className="mt-auto pt-8 text-center text-[13px] leading-[18px] font-medium text-muted">
-            You can switch modes anytime.
-          </p>
+          <div className="mt-auto space-y-3 pt-8">
+            <p className="text-center text-[13px] leading-[18px] font-medium text-muted">
+              You can switch modes anytime.
+            </p>
+            <Button
+              type="button"
+              variant="destructive"
+              onClick={handleSignOut}
+              className="h-[50px] rounded-[13px] text-[15px]"
+            >
+              Sign out
+            </Button>
+          </div>
         </main>
       </div>
     </div>

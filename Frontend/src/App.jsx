@@ -22,6 +22,9 @@ const ConfirmCounterofferPage = lazy(() => import('./pages/ConfirmCounterofferPa
 const CounterofferSentPage = lazy(() => import('./pages/CounterofferSentPage.jsx'))
 const AcceptanceSentPage = lazy(() => import('./pages/AcceptanceSentPage.jsx'))
 const RunnerAssignedPage = lazy(() => import('./pages/RunnerAssignedPage.jsx'))
+const EscrowPaymentPage = lazy(() => import('./pages/EscrowPaymentPage.jsx'))
+const ErrandTrackingPage = lazy(() => import('./pages/ErrandTrackingPage.jsx'))
+const RunnerTrackingPage = lazy(() => import('./pages/RunnerTrackingPage.jsx'))
 const SignupEmailPage = lazy(() => import('./pages/signup/SignupEmailPage.jsx'))
 const SignupPasswordPage = lazy(() => import('./pages/signup/SignupPasswordPage.jsx'))
 const SignupNamePage = lazy(() => import('./pages/signup/SignupNamePage.jsx'))
@@ -63,6 +66,9 @@ function App() {
               <Route path="/errands/:id" element={<ErrandDetailPage />} />
               <Route path="/errands/:id/offers" element={<ErrandOffersPage />} />
               <Route path="/errands/:id/assigned" element={<RunnerAssignedPage />} />
+              <Route path="/errands/:id/pay" element={<EscrowPaymentPage />} />
+              <Route path="/errands/:id/track" element={<ErrandTrackingPage />} />
+              <Route path="/errands/:id/run" element={<RunnerTrackingPage />} />
               <Route path="/errands/:id/counteroffer" element={<CounterofferPage />} />
               <Route path="/errands/:id/confirm-counteroffer" element={<ConfirmCounterofferPage />} />
               <Route path="/errands/:id/counteroffer-sent" element={<CounterofferSentPage />} />
