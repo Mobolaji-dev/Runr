@@ -3,6 +3,7 @@ import { ArrowRight, Check, ChevronLeft, Eye, EyeOff, Loader2 } from 'lucide-rea
 import { Link, Navigate } from 'react-router-dom'
 import campusHero from '../assets/images/campus-hero.jpg'
 import DesktopShowcasePanel from '../components/onboarding/DesktopShowcasePanel.jsx'
+import PasswordRules from '../components/onboarding/PasswordRules.jsx'
 import Button from '../components/ui/Button.jsx'
 import Icon from '../components/ui/Icon.jsx'
 import LogoWordmark from '../components/ui/LogoWordmark.jsx'
@@ -28,7 +29,7 @@ const STEP_COPY = {
     highlight: 'password',
     suffix: '',
     subtitle: '',
-    helper: 'Use at least 8 characters to keep your account safe.',
+    helper: '',
   },
   fullName: {
     prefix: 'What’s your ',
@@ -153,6 +154,7 @@ function IntroPage() {
   const stepIndex = ['email', 'password', 'fullName', 'phone'].indexOf(activeStep)
   const copy = STEP_COPY[activeStep]
   const activeError = stepError || errorMessage
+  const passwordValidation = validatePassword(values.password)
 
   const completedChips = []
   if (stepIndex > 0 && values.email) {
@@ -384,6 +386,12 @@ function IntroPage() {
                       >
                         <Icon icon={showPassword ? EyeOff : Eye} size={16} />
                       </button>
+                    </div>
+                    <div className="mt-2.5 px-1">
+                      <PasswordRules
+                        hasMinLength={passwordValidation.hasMinLength}
+                        hasLetterAndNumber={passwordValidation.hasLetterAndNumber}
+                      />
                     </div>
                   </div>
                 )}

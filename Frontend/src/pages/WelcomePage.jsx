@@ -8,11 +8,12 @@ import { COMRADE_PREFIX } from '../content/greetings.js'
 import { STREET_WISDOM_QUOTES } from '../content/streetWisdom.js'
 import { ROUTES } from '../routes.js'
 import { hasToken } from '../utils/authToken.js'
+import { getShortDisplayName } from '../utils/displayName.js'
 
-const MIN_WELCOME_MS = 900
-const COMPLETE_HOLD_MS = 350
-const TRICKLE_INTERVAL_MS = 180
-const IN_FLIGHT_MAX_PROGRESS = 85
+const MIN_WELCOME_MS = 3400
+const COMPLETE_HOLD_MS = 500
+const TRICKLE_INTERVAL_MS = 220
+const IN_FLIGHT_MAX_PROGRESS = 88
 
 /**
  * Post-auth welcome splash ("Runr · Welcome").
@@ -34,6 +35,7 @@ function WelcomePage() {
   const arrivedFromAuth = Boolean(location.state && (location.state.fromAuth || stateFullName))
   const isDevDirectPreview = import.meta.env.DEV && !arrivedFromAuth
   const fullName = stateFullName || sessionFullName || (isDevDirectPreview ? 'Agba Osla' : '')
+  const shortWelcomeName = fullName ? getShortDisplayName(fullName, '') : ''
 
   const [progress, setProgress] = useState(isDevDirectPreview ? 45 : 12)
 
@@ -116,7 +118,7 @@ function WelcomePage() {
             </span>
             <span className="font-bricolage break-anywhere block text-[54px] leading-[56px] font-extrabold tracking-[-2px] text-primary lg:text-[56px] lg:leading-[60px]">
               <span className="block">{COMRADE_PREFIX}</span>
-              {fullName && <span className="block">{fullName}</span>}
+              {shortWelcomeName && <span className="block">{shortWelcomeName}</span>}
             </span>
           </h1>
 

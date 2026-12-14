@@ -58,7 +58,7 @@ export function useSignup({ onSuccessReset, onFieldError } = {}) {
 
         navigate(ROUTES.WELCOME, {
           replace: true,
-          state: { fullName: welcomeName },
+          state: { fullName: welcomeName, fromAuth: true },
         })
       } catch (err) {
         setStatus('error')

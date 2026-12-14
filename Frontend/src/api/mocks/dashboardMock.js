@@ -141,14 +141,14 @@ export async function getDashboardMock({ signal } = {}) {
     is_seeded_demo: true,
   }
 
-  const isEmptyState = forcedState === 'empty' || (!user.is_seeded_demo && forcedState !== 'busy')
+  const isEmptyState = forcedState === 'empty'
 
   if (isEmptyState) {
     return {
       user: {
         full_name: user.full_name,
         is_verified_student: Boolean(user.is_verified_student),
-        has_payout_account: forcedState === 'empty' ? false : Boolean(user.has_payout_account),
+        has_payout_account: false,
         current_mode: user.current_mode || 'REQUESTING',
       },
       counts: { posted_active: 0, running_active: 0 },
@@ -167,10 +167,10 @@ export async function getDashboardMock({ signal } = {}) {
       has_payout_account: Boolean(user.has_payout_account),
       current_mode: user.current_mode || 'REQUESTING',
     },
-    counts: { posted_active: 1, running_active: 0 },
-    held_kobo: 200000,
-    earned_kobo: 350000,
-    attention: forcedState === 'busy' ? BUSY_ATTENTION : DEMO_ATTENTION,
+    counts: { posted_active: user.is_seeded_demo ? 1 : 0, running_active: 0 },
+    held_kobo: user.is_seeded_demo ? 200000 : 0,
+    earned_kobo: user.is_seeded_demo ? 350000 : 0,
+    attention: forcedState === 'busy' ? BUSY_ATTENTION : user.is_seeded_demo ? DEMO_ATTENTION : [],
     latest_open: buildDemoErrands(),
     verified_runners_nearby: DEMO_RUNNERS,
   }

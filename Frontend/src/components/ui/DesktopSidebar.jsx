@@ -5,7 +5,7 @@ import { getCurrentSessionUser } from '../../api/authApi.js'
 import { hasSavedPayoutAccount } from '../../api/payoutApi.js'
 import { ROUTES } from '../../routes.js'
 import { hasToken } from '../../utils/authToken.js'
-import { getFirstName } from '../../utils/getFirstName.js'
+import { getShortDisplayName } from '../../utils/displayName.js'
 import Avatar from './Avatar.jsx'
 import Icon from './Icon.jsx'
 
@@ -16,7 +16,9 @@ import Icon from './Icon.jsx'
 function DesktopSidebar() {
   const isSignedIn = hasToken()
   const user = getCurrentSessionUser() || {}
-  const firstName = getFirstName(user.full_name, 'Comrade')
+  const [firstName, setFirstName] = useState(() =>
+    getShortDisplayName(user.full_name, 'Comrade'),
+  )
 
   const [mode, setMode] = useState(() => {
     try {
@@ -38,15 +40,20 @@ function DesktopSidebar() {
     function syncPayout() {
       setHasPayout(hasSavedPayoutAccount())
     }
+    function syncProfile() {
+      setFirstName(getShortDisplayName(user.full_name, 'Comrade'))
+    }
     window.addEventListener('runr-mode-change', syncMode)
     window.addEventListener('storage', syncMode)
     window.addEventListener('runr-payout-change', syncPayout)
+    window.addEventListener('runr-profile-change', syncProfile)
     return () => {
       window.removeEventListener('runr-mode-change', syncMode)
       window.removeEventListener('storage', syncMode)
       window.removeEventListener('runr-payout-change', syncPayout)
+      window.removeEventListener('runr-profile-change', syncProfile)
     }
-  }, [])
+  }, [user.full_name])
 
   function handleModeChange(nextMode) {
     setMode(nextMode)

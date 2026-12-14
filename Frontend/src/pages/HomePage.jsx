@@ -16,6 +16,7 @@ import { errandDetailPath, ROUTES } from '../routes.js'
 import { getCategoryLabel } from '../utils/categoryLabels.js'
 import { formatDeadline } from '../utils/formatDeadline.js'
 import { formatNaira } from '../utils/formatNaira.js'
+import { getShortDisplayName } from '../utils/displayName.js'
 import { getFirstName } from '../utils/getFirstName.js'
 import { getStoredUser } from '../utils/authToken.js'
 
@@ -46,11 +47,13 @@ function HomePage() {
     window.addEventListener('storage', syncMode)
     window.addEventListener('runr-rating-change', syncRatings)
     window.addEventListener('runr-payout-change', syncPayout)
+    window.addEventListener('runr-profile-change', syncRatings)
     return () => {
       window.removeEventListener('runr-mode-change', syncMode)
       window.removeEventListener('storage', syncMode)
       window.removeEventListener('runr-rating-change', syncRatings)
       window.removeEventListener('runr-payout-change', syncPayout)
+      window.removeEventListener('runr-profile-change', syncRatings)
     }
   }, [])
 
@@ -73,7 +76,7 @@ function HomePage() {
 
   const storedUser = getStoredUser()
   const name = data?.user?.full_name || storedUser?.full_name || ''
-  const firstName = getFirstName(name, 'Comrade')
+  const firstName = getShortDisplayName(name, 'Comrade')
   const isRunning = (previewMode || data?.user?.current_mode) === 'RUNNING'
 
   return (
