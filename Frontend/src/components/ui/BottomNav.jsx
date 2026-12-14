@@ -51,7 +51,7 @@ function BottomNav() {
               end={item.end}
               className={({ isActive }) => {
                 const base =
-                  'flex min-h-tap w-full flex-col items-center justify-center gap-0.5 rounded-[20px] px-1 text-[10px] leading-[14px] transition-colors duration-150 ease-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-bright'
+                  'flex min-h-tap w-full flex-col items-center justify-center gap-0.5 rounded-[20px] px-1 text-[10px] leading-[14px] transition-all duration-200 ease-out motion-safe:active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-bright'
                 if (item.raised) {
                   return `${base} font-bold text-primary-tint`
                 }
@@ -67,9 +67,9 @@ function BottomNav() {
                   <span
                     className={
                       item.raised
-                        ? 'flex h-[36px] w-[42px] items-center justify-center rounded-[13px] bg-primary text-on-primary'
-                        : `flex h-[28px] w-[42px] items-center justify-center rounded-pill transition-colors ${
-                            isActive ? 'bg-on-primary-border text-primary-bright' : ''
+                        ? 'flex h-[36px] w-[42px] items-center justify-center rounded-[13px] bg-primary text-on-primary transition-transform duration-150 ease-out hover:brightness-105'
+                        : `flex h-[28px] w-[42px] items-center justify-center rounded-pill transition-all duration-200 ease-out ${
+                            isActive ? 'scale-105 bg-on-primary-border text-primary-bright' : ''
                           }`
                     }
                   >

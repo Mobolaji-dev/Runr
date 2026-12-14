@@ -275,7 +275,7 @@ function PayoutAccountPage() {
           {resolvedName && (
             <section
               aria-labelledby="confirm-owner-heading"
-              className="space-y-3 rounded-[19px] border border-tint-green-accent bg-primary-tint p-4"
+              className="runr-pop-in space-y-3 rounded-[19px] border border-tint-green-accent bg-primary-tint p-4"
             >
               <div className="flex items-start justify-between gap-2">
                 <div>

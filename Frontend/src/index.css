@@ -346,6 +346,85 @@
   animation: runr-welcome-fill 2500ms ease-out forwards;
 }
 
+/* Smooth direction-aware route transitions (fill-mode: backwards avoids lingering transform over fixed bars) */
+.runr-page-stage {
+  min-height: 100dvh;
+  overflow-x: clip;
+}
+
+@keyframes runr-page-forward-in {
+  from {
+    opacity: 0;
+    transform: translate3d(18px, 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes runr-page-back-in {
+  from {
+    opacity: 0;
+    transform: translate3d(-14px, 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes runr-page-tab-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes runr-page-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes runr-pop-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 6px, 0) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+.runr-page-forward {
+  animation: runr-page-forward-in 240ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+.runr-page-back {
+  animation: runr-page-back-in 210ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+.runr-page-tab {
+  animation: runr-page-tab-in 200ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+.runr-page-fade {
+  animation: runr-page-fade-in 180ms ease-out backwards;
+}
+
+.runr-pop-in {
+  animation: runr-pop-in 220ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .runr-skeleton-shimmer {
     animation: none;
@@ -355,7 +434,12 @@
   .runr-sheet-enter,
   .runr-stepper-check-draw,
   .runr-stepper-ring-pulse,
-  .runr-welcome-bar {
+  .runr-welcome-bar,
+  .runr-page-forward,
+  .runr-page-back,
+  .runr-page-tab,
+  .runr-page-fade,
+  .runr-pop-in {
     animation: none;
   }
 }

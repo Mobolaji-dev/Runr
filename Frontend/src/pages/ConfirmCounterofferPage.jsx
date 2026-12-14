@@ -132,7 +132,7 @@ function ConfirmCounterofferPage() {
         {/* Printed Thermal Paper Receipt */}
         <article
           aria-label="Checkout payment receipt"
-          className="relative drop-shadow-[0_10px_24px_rgba(11,22,17,0.09)]"
+          className="runr-pop-in relative drop-shadow-[0_10px_24px_rgba(11,22,17,0.09)]"
         >
           <ReceiptZigzagEdge position="top" />
 

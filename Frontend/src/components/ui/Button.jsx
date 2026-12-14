@@ -46,10 +46,11 @@ function Button({
       'bg-primary text-on-primary hover:bg-primary-pressed active:bg-primary-pressed'
   }
 
+  const tactileClasses = isDisabled ? '' : 'motion-safe:active:scale-[0.985]'
   const layoutClasses =
     variant === 'text'
-      ? 'inline-flex min-h-tap items-center justify-center gap-2 rounded-sm px-2 text-body font-bold transition-colors duration-150 ease-out'
-      : 'inline-flex min-h-tap w-full items-center justify-center gap-2 rounded-sm px-4 py-3 text-body font-bold transition-colors duration-150 ease-out'
+      ? `inline-flex min-h-tap items-center justify-center gap-2 rounded-sm px-2 text-body font-bold transition-all duration-150 ease-out ${tactileClasses}`
+      : `inline-flex min-h-tap w-full items-center justify-center gap-2 rounded-sm px-4 py-3 text-body font-bold transition-all duration-150 ease-out ${tactileClasses}`
 
   const combinedClasses = `${layoutClasses} ${variantClasses} ${className}`.trim()
 

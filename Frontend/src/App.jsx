@@ -2,6 +2,7 @@ import { Suspense, lazy } from 'react'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import RequireAuth from './components/auth/RequireAuth.jsx'
 import SignupFlowProvider from './components/onboarding/SignupFlowProvider.jsx'
+import PageTransition from './components/ui/PageTransition.jsx'
 import Skeleton from './components/ui/Skeleton.jsx'
 import ToastProvider from './components/ui/ToastProvider.jsx'
 import { ROUTES } from './routes.js'
@@ -52,7 +53,8 @@ function App() {
       <ToastProvider>
         <SignupFlowProvider>
           <Suspense fallback={<RouteFallback />}>
-            <Routes>
+            <PageTransition>
+              <Routes>
               <Route path={ROUTES.INTRO} element={<IntroPage />} />
               <Route path={ROUTES.LOGIN} element={<LoginPage />} />
               <Route path={ROUTES.SIGNUP_EMAIL} element={<SignupEmailPage />} />
@@ -106,7 +108,8 @@ function App() {
               )}
 
               <Route path="*" element={<Navigate to={ROUTES.HOME} replace />} />
-            </Routes>
+              </Routes>
+            </PageTransition>
           </Suspense>
         </SignupFlowProvider>
       </ToastProvider>
