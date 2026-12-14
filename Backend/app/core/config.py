@@ -12,6 +12,9 @@ class Settings(BaseSettings):
     database_url: str = "postgresql+asyncpg://runr:runr@localhost:5432/runr"
     supabase_url: str = ""
     supabase_publishable_key: str = ""
+    novac_base_url: str = "https://api.novacpayment.com/api/v1"
+    novac_api_key: str = ""
+    novac_checkout_redirect_url: str = ""
     runr_fee_percent: int = 10
     task_min_price_kobo: int = 20_000
     task_max_price_kobo: int = 2_000_000
@@ -21,6 +24,7 @@ class Settings(BaseSettings):
     @model_validator(mode="after")
     def normalize_connection_urls(self) -> "Settings":
         self.supabase_url = self.supabase_url.rstrip("/")
+        self.novac_base_url = (self.novac_base_url or "https://api.novacpayment.com/api/v1").rstrip("/")
         database_url = make_url(self.database_url)
         if database_url.drivername == "postgresql" or database_url.drivername.startswith("postgresql+"):
             query = dict(database_url.query)
