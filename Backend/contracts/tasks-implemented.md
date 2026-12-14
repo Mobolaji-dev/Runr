@@ -38,7 +38,7 @@ These are the current defaults. Deployments can override them with `RUNR_FEE_PER
 
 ## `POST /tasks`
 
-Requires a bearer token. Creates a private task draft with status `PENDING_PAYMENT`. Payment checkout is not connected yet, so the response's `payment` values are `null` and the task is not published to the open feed.
+Requires a bearer token. Creates a private task draft with status `PENDING_PAYMENT`. Checkout is started separately through `POST /tasks/{task_id}/payment/checkout`; the task is not published to the open feed until Novac payment verification succeeds.
 
 ### Exact request shape
 
@@ -86,7 +86,8 @@ All fields are required. `title` must be 3–80 characters, `description` 10–5
     "completed_at": null,
     "auto_release_at": null,
     "payout_status": null,
-    "payment": null
+    "payment": null,
+    "payout": null
   },
   "payment": null
 }
@@ -131,7 +132,7 @@ For field or format errors the response includes `fields`, for example:
 ## Other implemented task routes
 
 - `GET /tasks`: public open-task feed; supports `category`, `limit` (default 20, max 50), and `cursor`. Only open tasks with a future deadline are returned; signed-in users do not see their own tasks in the feed.
-- `GET /tasks/{task_id}`: requires a bearer token. The poster can view their draft; other users can view only open tasks.
+- `GET /tasks/{task_id}`: requires a bearer token. The poster can view their draft; other users can view only open tasks. Poster responses include the latest payment summary; poster and assigned-runner responses include payout status and summary when a payout exists.
 - `GET /me/tasks`: requires a bearer token and returns the signed-in user's posted task cards. Supports `limit` (default 20, max 50).
 
 ## `POST /tasks/{task_id}/accept`
@@ -219,4 +220,4 @@ The poster and unassigned users receive `403 FORBIDDEN`. A task outside the `ACC
 
 ## Not implemented yet
 
-Payment checkout/webhooks, counteroffers, completion confirmation, cancellation/refunds, and payout routes remain deferred. A task must be `OPEN` before runners can accept it; payment verification is still the path that publishes newly created drafts into the open feed.
+Payment checkout and payout routes are documented in [payments-implemented.md](payments-implemented.md). Counteroffers, cancellation/refunds, inbound payment webhooks, and scheduled auto-release remain deferred. A task must be `OPEN` before runners can accept it; server-side Novac verification publishes newly created drafts into the open feed.
