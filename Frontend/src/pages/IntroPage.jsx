@@ -1,23 +1,50 @@
-import { ArrowRight } from 'lucide-react'
-import { Link, Navigate } from 'react-router-dom'
+import { useState } from 'react'
+import { ArrowRight, Lock, ShieldCheck, Star } from 'lucide-react'
+import { Link, Navigate, useNavigate } from 'react-router-dom'
 import campusHero from '../assets/images/campus-hero.jpg'
+import Avatar from '../components/ui/Avatar.jsx'
 import Button from '../components/ui/Button.jsx'
 import Icon from '../components/ui/Icon.jsx'
 import LogoWordmark from '../components/ui/LogoWordmark.jsx'
+import { useSignupFlow } from '../hooks/useSignupFlow.js'
 import { ROUTES } from '../routes.js'
 import { hasToken } from '../utils/authToken.js'
+import { validateEmail } from '../utils/validateEmail.js'
 
 /**
- * Intro landing screen matching Figma node 4:2 ("Runr intro").
- * Redirects authenticated users straight to HOME.
+ * Intro landing screen:
+ * - Mobile (< lg): matches Figma node 4:2 ("Runr intro").
+ * - Desktop (lg+): clean minimalist 2-column split (no top navbar) with quick email start
+ *   on the left and a dark angled Runr app showcase frame on the right.
  */
 function IntroPage() {
+  const navigate = useNavigate()
+  const { setField } = useSignupFlow()
+  const [desktopEmail, setDesktopEmail] = useState('')
+  const [emailError, setEmailError] = useState('')
+
   if (hasToken()) {
     return <Navigate to={ROUTES.HOME} replace />
   }
 
+  function handleDesktopEmailSubmit(event) {
+    event.preventDefault()
+    const trimmed = desktopEmail.trim()
+    if (!trimmed) {
+      navigate(ROUTES.SIGNUP_EMAIL)
+      return
+    }
+    const validation = validateEmail(trimmed)
+    if (!validation.isValid) {
+      setEmailError(validation.error)
+      return
+    }
+    setField('email', trimmed)
+    navigate(ROUTES.SIGNUP_PASSWORD)
+  }
+
   return (
-    <div className="min-h-dvh bg-surface text-ink lg:bg-[#f8faf6]">
+    <div className="min-h-dvh bg-surface text-ink">
       {/* Mobile layout (< lg) — matches Figma node 4:2 ("Runr intro") */}
       <div className="mx-auto flex min-h-dvh w-full max-w-app flex-col bg-surface lg:hidden">
         <div className="relative min-h-[58dvh] flex-1 overflow-hidden bg-sunken">
@@ -77,128 +104,215 @@ function IntroPage() {
         </main>
       </div>
 
-      {/* Desktop layout (lg+) — proportional adaptation of Figma node 39:2 ("Runr intro · Desktop") */}
-      <div className="mx-auto hidden min-h-dvh w-full max-w-[1160px] flex-col justify-center gap-4 px-8 py-5 lg:flex xl:px-10">
-        <header className="flex h-[38px] shrink-0 items-center justify-between">
-          <span className="font-bricolage text-[26px] leading-[30px] font-extrabold tracking-[-1px] text-ink">
-            Runr
+      {/* Desktop layout (lg+) — minimalist Sana-inspired split (no navbar) */}
+      <div className="mx-auto hidden min-h-dvh w-full max-w-[1320px] flex-col justify-between px-10 py-7 lg:flex xl:px-14">
+        {/* Minimal top-left brand mark only (no navbar) */}
+        <header className="flex h-[32px] shrink-0 items-center">
+          <span className="inline-flex items-center gap-2">
+            <span className="flex h-7 w-7 items-center justify-center rounded-[8px] bg-[#042312] text-[13px] font-extrabold text-primary-bright">
+              R
+            </span>
+            <span className="font-bricolage text-[20px] leading-none font-extrabold tracking-[-0.8px] text-ink">
+              Runr
+            </span>
           </span>
-          <p className="text-[13px] leading-[18px] font-medium text-[#40584a]">
-            For students, by students
-          </p>
         </header>
 
-        <main className="grid h-[480px] shrink-0 grid-cols-[minmax(0,46%)_1fr] items-stretch gap-4">
-          {/* Left welcome & account actions card */}
-          <section className="flex flex-col justify-center gap-6 overflow-hidden rounded-[20px] bg-[#eaf4ea] px-8 py-7 xl:px-10">
-            <div className="space-y-3.5">
-              <div className="inline-flex items-center gap-2">
-                <span aria-hidden="true" className="h-2 w-2 rounded-full bg-primary" />
-                <span className="text-[11px] leading-[16px] font-bold tracking-[1.4px] uppercase text-primary-link">
-                  Campus errands
-                </span>
+        {/* Main 2-column split */}
+        <main className="my-auto grid h-[560px] max-h-[calc(100dvh-100px)] grid-cols-[minmax(0,44%)_1fr] items-center gap-10 xl:gap-14">
+          {/* Left minimalist auth entry column */}
+          <section className="mx-auto w-full max-w-[360px]">
+            <h1 className="font-bricolage text-[32px] leading-[38px] font-extrabold tracking-[-1px] text-ink xl:text-[36px] xl:leading-[42px]">
+              Welcome to Runr
+              <span className="block font-bold text-muted/65">
+                Campus errands, escrow-backed
+              </span>
+            </h1>
+
+            <div className="mt-7 space-y-4">
+              <Link
+                to={ROUTES.LOGIN}
+                className="flex h-[44px] w-full items-center justify-center rounded-pill border border-line bg-surface px-4 text-[14px] font-bold text-ink transition-all duration-150 hover:border-ink/40 hover:bg-bg motion-safe:active:scale-[0.985] focus-visible:outline-2 focus-visible:outline-primary-link"
+              >
+                Log in to your account
+              </Link>
+
+              <div className="flex items-center gap-3 text-[12px] font-medium text-muted/75">
+                <span className="h-px flex-1 bg-line/70" />
+                <span>or</span>
+                <span className="h-px flex-1 bg-line/70" />
               </div>
 
-              <h1 className="font-bricolage text-[46px] leading-[1.02] font-extrabold tracking-[-1.8px] text-ink xl:text-[54px] xl:tracking-[-2.2px]">
-                Run <span className="text-primary-link">errands</span>.
-                <br />
-                At a tap.
-              </h1>
+              <form onSubmit={handleDesktopEmailSubmit} noValidate className="space-y-2.5">
+                <div>
+                  <label htmlFor="desktop-intro-email" className="sr-only">
+                    Email address
+                  </label>
+                  <input
+                    id="desktop-intro-email"
+                    type="email"
+                    value={desktopEmail}
+                    onChange={(event) => {
+                      setDesktopEmail(event.target.value)
+                      if (emailError) setEmailError('')
+                    }}
+                    placeholder="you@university.edu.ng"
+                    className={`h-[44px] w-full rounded-pill border bg-surface px-4 text-[14px] font-medium text-ink placeholder:text-muted/70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-link ${
+                      emailError ? 'border-problem' : 'border-ink/30 focus:border-ink'
+                    }`}
+                  />
+                  {emailError && (
+                    <p role="alert" className="mt-1.5 px-3 text-[12px] font-medium text-problem">
+                      {emailError}
+                    </p>
+                  )}
+                </div>
 
-              <p className="max-w-[340px] text-[15px] leading-[23px] font-medium text-muted">
-                Get things done on campus, or earn by running errands for other students.
-              </p>
-            </div>
+                <button
+                  type="submit"
+                  className="flex h-[44px] w-full cursor-pointer items-center justify-center rounded-pill bg-[#042312] px-4 text-[14px] font-bold text-white transition-all duration-150 hover:bg-[#0d3520] motion-safe:active:scale-[0.985] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-link"
+                >
+                  Continue with email
+                </button>
+              </form>
 
-            <div className="w-full max-w-[300px] space-y-1.5">
-              <Button
-                variant="primary"
-                to={ROUTES.SIGNUP_EMAIL}
-                className="relative h-[48px] rounded-[12px] text-[15px]"
-              >
-                <span>Continue</span>
-                <span className="absolute right-4 flex items-center" aria-hidden="true">
-                  <Icon icon={ArrowRight} size={18} strokeWidth={2} />
-                </span>
-              </Button>
-
-              <p className="flex h-[36px] items-center gap-1 text-[13px] leading-[18px] font-medium text-muted">
-                <span>Already have an account?</span>
+              <p className="pt-1 text-[12px] leading-[18px] text-muted/80">
+                Want to look around first?{' '}
                 <Link
-                  to={ROUTES.LOGIN}
+                  to={ROUTES.GUEST_PREVIEW}
                   className="font-bold text-ink underline decoration-from-font hover:text-primary-link"
                 >
-                  Log in
+                  Explore campus errands as guest
                 </Link>
               </p>
             </div>
           </section>
 
-          {/* Right campus hero card */}
-          <div className="relative h-full min-w-0 overflow-hidden rounded-[20px] bg-sunken">
-            <img
-              src={campusHero}
-              width={780}
-              height={1040}
-              decoding="async"
-              fetchPriority="high"
-              alt="A student walking across campus carrying a parcel"
-              className="absolute inset-0 h-full w-full object-cover object-[center_18%]"
+          {/* Right dark showcase frame with angled live Runr app preview */}
+          <div className="relative h-full min-w-0 overflow-hidden rounded-[22px] bg-[#0b1510] shadow-[0_24px_60px_rgba(4,35,18,0.16)]">
+            {/* Subtle radial emerald highlight inside the dark frame */}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute -top-20 -right-16 h-[320px] w-[320px] rounded-full bg-primary/15 blur-3xl"
             />
 
-            <div className="runr-pop-in absolute bottom-4 left-4 rounded-[14px] bg-surface px-4 py-3 shadow-[0_8px_24px_rgba(11,22,17,0.12)]">
-              <p className="text-[10px] leading-[14px] font-bold tracking-[1.2px] uppercase text-primary-link">
-                Example errand
-              </p>
-              <p className="mt-0.5 text-[15px] leading-[20px] font-bold text-ink">
-                Pick up a parcel
-              </p>
-              <p className="mt-0.5 text-[11.5px] leading-[16px] font-medium text-[#40584a]">
-                From the pickup point to your hall.
-              </p>
+            {/* Angled laptop/app window frame */}
+            <div className="absolute top-[36px] right-[-36px] bottom-[-28px] left-[42px] overflow-hidden rounded-tl-[18px] border border-white/12 bg-[#101c16] shadow-2xl [transform:perspective(1200px)_rotateY(-9deg)_rotateX(3deg)]">
+              {/* Mock app top window bar */}
+              <div className="flex h-9 items-center justify-between border-b border-white/8 bg-[#0c1611] px-4">
+                <div className="flex items-center gap-1.5">
+                  <span className="h-2.5 w-2.5 rounded-full bg-white/15" />
+                  <span className="h-2.5 w-2.5 rounded-full bg-white/15" />
+                  <span className="h-2.5 w-2.5 rounded-full bg-white/15" />
+                </div>
+                <span className="text-[10.5px] font-medium text-white/45">
+                  runr · campus workspace
+                </span>
+                <span className="w-10" />
+              </div>
+
+              {/* Mock app interior: mini sidebar + dark dashboard cards */}
+              <div className="grid h-[calc(100%-36px)] grid-cols-[132px_1fr]">
+                {/* Mini sidebar */}
+                <div className="border-r border-white/8 bg-[#0c1711] p-3 text-[11px]">
+                  <p className="font-bricolage px-2 text-[15px] font-extrabold text-white">Runr</p>
+                  <div className="mt-4 space-y-1 text-white/55">
+                    <div className="rounded-[7px] bg-[#1a3425] px-2.5 py-1.5 font-bold text-primary-bright">
+                      Market
+                    </div>
+                    <div className="px-2.5 py-1.5">Browse</div>
+                    <div className="px-2.5 py-1.5">My errands</div>
+                    <div className="px-2.5 py-1.5">Payouts</div>
+                  </div>
+                  <div className="mt-6 border-t border-white/8 pt-3 text-[10px] text-white/45">
+                    <p className="px-2 font-bold uppercase tracking-wider text-white/35">Status</p>
+                    <div className="mt-2 flex items-center gap-1.5 px-2 text-primary-bright">
+                      <span className="h-1.5 w-1.5 rounded-full bg-primary" />
+                      <span>Escrow active</span>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Main preview cards */}
+                <div className="p-6">
+                  <p className="font-bricolage text-[20px] leading-[24px] font-bold text-white">
+                    Welcome, Comrade
+                  </p>
+                  <p className="mt-0.5 text-[13px] font-medium text-white/45">
+                    What do you need handled on campus today?
+                  </p>
+
+                  <div className="mt-5 grid grid-cols-3 gap-3.5">
+                    {/* Card 1: Campus parcel photo card */}
+                    <div className="flex flex-col justify-between rounded-[14px] border border-white/10 bg-[#182920] p-3">
+                      <p className="text-[11px] leading-[15px] font-bold text-white">
+                        Pick up a parcel from Main Gate
+                      </p>
+                      <div className="relative my-3 h-[118px] overflow-hidden rounded-[10px]">
+                        <img
+                          src={campusHero}
+                          width={780}
+                          height={1040}
+                          decoding="async"
+                          alt=""
+                          className="absolute inset-0 h-full w-full object-cover object-top"
+                        />
+                      </div>
+                      <div className="flex items-center justify-between text-[10.5px]">
+                        <span className="font-numbers font-bold text-primary-bright">₦2,000</span>
+                        <span className="text-white/50">Moremi Hall</span>
+                      </div>
+                    </div>
+
+                    {/* Card 2: Emerald escrow card */}
+                    <div className="flex flex-col justify-between rounded-[14px] border border-primary/30 bg-[#132b1e] p-3">
+                      <p className="text-[11px] leading-[15px] font-bold text-white">
+                        Protected by Novac escrow
+                      </p>
+                      <div className="my-3 flex h-[118px] flex-col justify-between rounded-[10px] bg-primary p-3 text-on-primary">
+                        <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-on-primary/15">
+                          <Icon icon={Lock} size={13} strokeWidth={2.4} />
+                        </span>
+                        <div>
+                          <p className="font-numbers text-[18px] leading-none font-extrabold">
+                            ₦2,500
+                          </p>
+                          <p className="mt-1 text-[9.5px] leading-[12px] font-bold opacity-80">
+                            Held until both parties confirm
+                          </p>
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-1 text-[10.5px] font-medium text-primary-bright">
+                        <Icon icon={ShieldCheck} size={12} />
+                        <span>Zero blind pay</span>
+                      </div>
+                    </div>
+
+                    {/* Card 3: Verified runner card */}
+                    <div className="flex flex-col justify-between rounded-[14px] border border-white/10 bg-[#17211d] p-3">
+                      <p className="text-[11px] leading-[15px] font-bold text-white">
+                        Verified runners near you
+                      </p>
+                      <div className="my-3 flex h-[118px] flex-col items-center justify-center gap-2 rounded-[10px] bg-white/5 p-2 text-center">
+                        <Avatar name="Amara O." size="md" className="h-12 w-12" alt="" />
+                        <div>
+                          <p className="text-[11.5px] font-bold text-white">Amara O.</p>
+                          <p className="mt-0.5 inline-flex items-center gap-0.5 text-[10px] font-bold text-amber-300">
+                            <Star size={10} className="fill-amber-400 text-amber-400" />
+                            <span className="font-numbers">4.9</span>
+                          </p>
+                        </div>
+                      </div>
+                      <span className="text-[10.5px] text-white/50">0.4 km away</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
         </main>
 
-        {/* Bottom dark emerald "Ways to use Runr" strip */}
-        <footer className="flex min-h-[82px] shrink-0 items-center gap-6 rounded-[18px] bg-[#123322] px-6 py-3.5">
-          <div className="w-[180px] shrink-0 xl:w-[200px]">
-            <p className="text-[10px] leading-[14px] font-bold tracking-[1.2px] uppercase text-[#aedec1]">
-              Runr, two ways
-            </p>
-            <p className="font-bricolage mt-0.5 text-[20px] leading-[24px] font-extrabold tracking-[-0.4px] text-white">
-              How it works
-            </p>
-          </div>
-
-          <div aria-hidden="true" className="h-10 w-px shrink-0 bg-[#43634f]" />
-
-          <div className="flex min-w-0 flex-1 items-center gap-3.5">
-            <span className="font-numbers flex h-[30px] w-[30px] shrink-0 items-center justify-center rounded-full bg-[#244b34] text-[11px] font-bold tracking-[0.3px] text-[#c9f3d2]">
-              01
-            </span>
-            <div className="min-w-0">
-              <p className="text-[14.5px] leading-[20px] font-bold text-white">Request an errand</p>
-              <p className="mt-0.5 text-[12.5px] leading-[18px] font-medium text-[#ccded1]">
-                Get a pickup or drop-off handled.
-              </p>
-            </div>
-          </div>
-
-          <div aria-hidden="true" className="h-10 w-px shrink-0 bg-[#43634f]" />
-
-          <div className="flex min-w-0 flex-1 items-center gap-3.5">
-            <span className="font-numbers flex h-[30px] w-[30px] shrink-0 items-center justify-center rounded-full bg-[#244b34] text-[11px] font-bold tracking-[0.3px] text-[#c9f3d2]">
-              02
-            </span>
-            <div className="min-w-0">
-              <p className="text-[14.5px] leading-[20px] font-bold text-white">Run an errand</p>
-              <p className="mt-0.5 text-[12.5px] leading-[18px] font-medium text-[#ccded1]">
-                Earn by helping another student.
-              </p>
-            </div>
-          </div>
-        </footer>
+        <div className="h-[12px] shrink-0" aria-hidden="true" />
       </div>
     </div>
   )

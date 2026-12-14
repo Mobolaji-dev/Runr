@@ -421,6 +421,24 @@
   animation: runr-page-fade-in 180ms ease-out backwards;
 }
 
+@keyframes runr-float {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -6px, 0);
+  }
+}
+
+.runr-float-slow {
+  animation: runr-float 5.5s ease-in-out infinite;
+}
+
+.runr-float-delayed {
+  animation: runr-float 6.2s ease-in-out 1.2s infinite;
+}
+
 .runr-pop-in {
   animation: runr-pop-in 220ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
@@ -439,7 +457,9 @@
   .runr-page-back,
   .runr-page-tab,
   .runr-page-fade,
-  .runr-pop-in {
+  .runr-pop-in,
+  .runr-float-slow,
+  .runr-float-delayed {
     animation: none;
   }
 }
