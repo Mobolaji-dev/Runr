@@ -4,7 +4,7 @@ This contract follows the Runr PRD v2 and Screen Specification. Task routes use 
 
 ## Categories and price limits
 
-`GET /config` returns the current fee percentage, minimum and maximum price in kobo, task categories, and campus meeting-point suggestions. The five v1 categories are `PICKUP_DELIVERY`, `PRINTING`, `SHOPPING`, `QUEUEING`, and `OTHER`. Price limits are currently the PRD assumptions of ₦200–₦20,000; treat the values returned by `/config` as authoritative.
+`GET /config` returns the current fee percentage, minimum and maximum price in kobo, task categories, and campus meeting-point suggestions. The five v1 category values are `PICKUP_DELIVERY`, `PRINTING`, `SHOPPING`, `QUEUEING`, and `OTHER`. `campus_spots` is currently an empty list because the campus-specific suggestions have not been supplied; free-text meeting points are supported. Price limits are currently the PRD assumptions of ₦200–₦20,000; treat the values returned by `/config` as authoritative.
 
 ## `GET /tasks`
 
