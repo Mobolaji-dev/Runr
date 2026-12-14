@@ -1,19 +1,19 @@
 import { useEffect, useState } from 'react'
 import { ChevronLeft, ChevronRight, Pencil, Smile } from 'lucide-react'
 import { Link, useNavigate } from 'react-router-dom'
-import AppLayout from '../components/ui/AppLayout.jsx'
-import Avatar from '../components/ui/Avatar.jsx'
-import Button from '../components/ui/Button.jsx'
-import Icon from '../components/ui/Icon.jsx'
-import { getCurrentSessionUser } from '../api/authApi.js'
-import { getSavedPayoutAccount } from '../api/payoutApi.js'
-import { ROUTES } from '../routes.js'
+import AppLayout from '../../components/ui/AppLayout.jsx'
+import Avatar from '../../components/ui/Avatar.jsx'
+import Button from '../../components/ui/Button.jsx'
+import Icon from '../../components/ui/Icon.jsx'
+import { getCurrentSessionUser } from '../../api/authApi.js'
+import { getSavedPayoutAccount } from '../../api/payoutApi.js'
+import { ROUTES } from '../../routes.js'
 import {
   getNamePartSuggestions,
   getShortDisplayName,
   saveDisplayName,
-} from '../utils/displayName.js'
-import { hasToken, logout } from '../utils/authToken.js'
+} from '../../utils/displayName.js'
+import { hasToken, logout } from '../../utils/authToken.js'
 
 function ProfilePage() {
   if (!hasToken()) return <GuestProfilePage />
@@ -321,7 +321,7 @@ function SignedInProfilePage() {
             </dl>
           </section>
 
-          <div className="mt-auto space-y-3 pt-8">
+          <div className="relative z-20 mt-auto space-y-3 pt-8 pb-4">
             <p className="text-center text-[13px] leading-[18px] font-medium text-muted">
               You can switch modes anytime.
             </p>

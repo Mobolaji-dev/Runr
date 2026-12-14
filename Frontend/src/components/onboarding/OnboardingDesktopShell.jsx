@@ -28,13 +28,13 @@ function OnboardingDesktopShell({ children }) {
         </header>
 
         <div className="flex flex-1 flex-col lg:my-auto lg:grid lg:h-[560px] lg:max-h-[calc(100dvh-100px)] lg:flex-none lg:grid-cols-[minmax(0,44%)_1fr] lg:items-center lg:gap-10 xl:gap-14">
-          {/* Form column */}
-          <div className="flex flex-1 flex-col px-6 pt-4 pb-[calc(var(--space-6)+env(safe-area-inset-bottom))] lg:mx-auto lg:h-full lg:w-full lg:max-w-[400px] lg:justify-center lg:overflow-y-auto lg:px-2 lg:py-4">
+          {/* Form column — z-20 & justify-start prevent clipping or overlap on shorter viewports */}
+          <div className="relative z-20 flex flex-1 flex-col px-6 pt-4 pb-[calc(var(--space-6)+env(safe-area-inset-bottom))] lg:mx-auto lg:h-full lg:w-full lg:max-w-[400px] lg:justify-start lg:overflow-y-auto lg:px-2 lg:py-4">
             {children}
           </div>
 
           {/* Desktop-only right dark showcase panel */}
-          <aside aria-label="Runr campus workspace preview" className="hidden h-full lg:block">
+          <aside aria-label="Runr campus workspace preview" className="relative z-10 hidden h-full lg:block">
             <DesktopShowcasePanel />
           </aside>
         </div>

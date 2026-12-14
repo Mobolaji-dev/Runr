@@ -1,14 +1,14 @@
 import { useId, useRef, useState } from 'react'
 import { Lock, Mail } from 'lucide-react'
 import { Link, Navigate } from 'react-router-dom'
-import OnboardingDesktopShell from '../components/onboarding/OnboardingDesktopShell.jsx'
-import OnboardingHeader from '../components/onboarding/OnboardingHeader.jsx'
-import Button from '../components/ui/Button.jsx'
-import Input from '../components/ui/Input.jsx'
-import { useLogin } from '../hooks/useLogin.js'
-import { ROUTES } from '../routes.js'
-import { hasToken } from '../utils/authToken.js'
-import { validateEmail } from '../utils/validateEmail.js'
+import OnboardingDesktopShell from '../../components/onboarding/OnboardingDesktopShell.jsx'
+import OnboardingHeader from '../../components/onboarding/OnboardingHeader.jsx'
+import Button from '../../components/ui/Button.jsx'
+import Input from '../../components/ui/Input.jsx'
+import { useLogin } from '../../hooks/useLogin.js'
+import { ROUTES } from '../../routes.js'
+import { hasToken } from '../../utils/authToken.js'
+import { validateEmail } from '../../utils/validateEmail.js'
 
 /**
  * Login screen matching Figma nodes 4:234 ("Runr · Log in")

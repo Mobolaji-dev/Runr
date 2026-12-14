@@ -1,24 +1,24 @@
 import { useCallback, useEffect, useState } from 'react'
 import { ArrowRight, Bell, ChevronRight, Landmark, Lock, MapPin, Star } from 'lucide-react'
 import { Link } from 'react-router-dom'
-import { getDashboardMock } from '../api/mocks/dashboardMock.js'
-import { hasSavedPayoutAccount } from '../api/payoutApi.js'
-import { getRunnerRating, getSenderRating } from '../api/reviewsApi.js'
-import AppLayout from '../components/ui/AppLayout.jsx'
-import Avatar from '../components/ui/Avatar.jsx'
-import CategoryIllustration from '../components/ui/CategoryIllustration.jsx'
-import EmptyState from '../components/ui/EmptyState.jsx'
-import ErrorState from '../components/ui/ErrorState.jsx'
-import Icon from '../components/ui/Icon.jsx'
-import Skeleton from '../components/ui/Skeleton.jsx'
-import VerifiedBadge from '../components/ui/VerifiedBadge.jsx'
-import { errandDetailPath, ROUTES } from '../routes.js'
-import { getCategoryLabel } from '../utils/categoryLabels.js'
-import { formatDeadline } from '../utils/formatDeadline.js'
-import { formatNaira } from '../utils/formatNaira.js'
-import { getShortDisplayName } from '../utils/displayName.js'
-import { getFirstName } from '../utils/getFirstName.js'
-import { getStoredUser } from '../utils/authToken.js'
+import { getDashboardMock } from '../../api/mocks/dashboardMock.js'
+import { hasSavedPayoutAccount } from '../../api/payoutApi.js'
+import { getRunnerRating, getSenderRating } from '../../api/reviewsApi.js'
+import AppLayout from '../../components/ui/AppLayout.jsx'
+import Avatar from '../../components/ui/Avatar.jsx'
+import CategoryIllustration from '../../components/ui/CategoryIllustration.jsx'
+import EmptyState from '../../components/ui/EmptyState.jsx'
+import ErrorState from '../../components/ui/ErrorState.jsx'
+import Icon from '../../components/ui/Icon.jsx'
+import Skeleton from '../../components/ui/Skeleton.jsx'
+import VerifiedBadge from '../../components/ui/VerifiedBadge.jsx'
+import { errandDetailPath, ROUTES } from '../../routes.js'
+import { getCategoryLabel } from '../../utils/categoryLabels.js'
+import { formatDeadline } from '../../utils/formatDeadline.js'
+import { formatNaira } from '../../utils/formatNaira.js'
+import { getShortDisplayName } from '../../utils/displayName.js'
+import { getFirstName } from '../../utils/getFirstName.js'
+import { getStoredUser } from '../../utils/authToken.js'
 
 const RUNNER_TINTS = ['bg-tint-green', 'bg-tint-warm', 'bg-primary-tint']
 
@@ -33,9 +33,25 @@ function HomePage() {
   const [, setRatingTick] = useState(0)
   const [hasPayout, setHasPayout] = useState(() => hasSavedPayoutAccount())
 
+  const [isSwitchingMode, setIsSwitchingMode] = useState(false)
+
   useEffect(() => {
+    let switchTimerId
     function syncMode() {
-      try { setPreviewMode(window.localStorage.getItem('runr_preview_mode') || '') } catch { setPreviewMode('') }
+      let nextMode = ''
+      try {
+        nextMode = window.localStorage.getItem('runr_preview_mode') || ''
+      } catch {
+        nextMode = ''
+      }
+      setPreviewMode((prev) => {
+        if (prev !== nextMode) {
+          setIsSwitchingMode(true)
+          if (switchTimerId) window.clearTimeout(switchTimerId)
+          switchTimerId = window.setTimeout(() => setIsSwitchingMode(false), 320)
+        }
+        return nextMode
+      })
     }
     function syncRatings() {
       setRatingTick((n) => n + 1)
@@ -49,6 +65,7 @@ function HomePage() {
     window.addEventListener('runr-payout-change', syncPayout)
     window.addEventListener('runr-profile-change', syncRatings)
     return () => {
+      if (switchTimerId) window.clearTimeout(switchTimerId)
       window.removeEventListener('runr-mode-change', syncMode)
       window.removeEventListener('storage', syncMode)
       window.removeEventListener('runr-rating-change', syncRatings)
@@ -78,6 +95,7 @@ function HomePage() {
   const name = data?.user?.full_name || storedUser?.full_name || ''
   const firstName = getShortDisplayName(name, 'Comrade')
   const isRunning = (previewMode || data?.user?.current_mode) === 'RUNNING'
+  const showSkeleton = isLoading || isSwitchingMode
 
   return (
     <AppLayout wide className="px-6 pt-4">
@@ -125,7 +143,7 @@ function HomePage() {
                 </span>
               </div>
 
-              {isLoading ? (
+              {showSkeleton ? (
                 <div className="grid grid-cols-3 gap-2.5" aria-label="Loading nearby runners">
                   {[0, 1, 2].map((item) => (
                     <div
@@ -208,7 +226,7 @@ function HomePage() {
                 </Link>
               </div>
 
-              {isLoading ? (
+              {showSkeleton ? (
                 <div className="grid grid-cols-2 gap-2.5" aria-label="Loading campus errands">
                   {[0, 1].map((item) => (
                     <div key={item} className="overflow-hidden rounded-[18px] border border-line bg-surface">

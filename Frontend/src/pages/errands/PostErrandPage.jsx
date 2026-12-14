@@ -1,14 +1,14 @@
 import { useId, useState } from 'react'
 import { ArrowLeft, CalendarDays } from 'lucide-react'
 import { Link } from 'react-router-dom'
-import AppLayout from '../components/ui/AppLayout.jsx'
-import BottomSheet from '../components/ui/BottomSheet.jsx'
-import Button from '../components/ui/Button.jsx'
-import Icon from '../components/ui/Icon.jsx'
-import Input from '../components/ui/Input.jsx'
-import { CATEGORY_LABELS } from '../utils/categoryLabels.js'
-import { ROUTES } from '../routes.js'
-import { getCurrentSessionUser } from '../api/authApi.js'
+import AppLayout from '../../components/ui/AppLayout.jsx'
+import BottomSheet from '../../components/ui/BottomSheet.jsx'
+import Button from '../../components/ui/Button.jsx'
+import Icon from '../../components/ui/Icon.jsx'
+import Input from '../../components/ui/Input.jsx'
+import { CATEGORY_LABELS } from '../../utils/categoryLabels.js'
+import { ROUTES } from '../../routes.js'
+import { getCurrentSessionUser } from '../../api/authApi.js'
 
 /**
  * Post an errand screen matching Figma node 40:1747 ("Runr · Post an errand").

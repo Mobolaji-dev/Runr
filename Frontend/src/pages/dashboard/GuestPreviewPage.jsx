@@ -1,11 +1,11 @@
 import { ArrowLeft, Smile } from 'lucide-react'
 import { Link } from 'react-router-dom'
-import { DEMO_ERRANDS } from '../data/demoErrands.js'
-import AppLayout from '../components/ui/AppLayout.jsx'
-import Icon from '../components/ui/Icon.jsx'
-import { ROUTES } from '../routes.js'
-import { getCategoryLabel } from '../utils/categoryLabels.js'
-import { formatNaira } from '../utils/formatNaira.js'
+import { DEMO_ERRANDS } from '../../data/demoErrands.js'
+import AppLayout from '../../components/ui/AppLayout.jsx'
+import Icon from '../../components/ui/Icon.jsx'
+import { ROUTES } from '../../routes.js'
+import { getCategoryLabel } from '../../utils/categoryLabels.js'
+import { formatNaira } from '../../utils/formatNaira.js'
 
 function GuestPreviewPage() {
   return (

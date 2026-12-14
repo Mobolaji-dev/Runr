@@ -1,12 +1,12 @@
 import { ArrowLeft, Lock } from 'lucide-react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
-import AppLayout from '../components/ui/AppLayout.jsx'
-import Button from '../components/ui/Button.jsx'
-import Icon from '../components/ui/Icon.jsx'
-import { findDemoErrand } from '../data/demoErrands.js'
-import { escrowPaymentPath } from '../routes.js'
-import { formatDeadline } from '../utils/formatDeadline.js'
-import { formatNaira } from '../utils/formatNaira.js'
+import AppLayout from '../../components/ui/AppLayout.jsx'
+import Button from '../../components/ui/Button.jsx'
+import Icon from '../../components/ui/Icon.jsx'
+import { findDemoErrand } from '../../data/demoErrands.js'
+import { escrowPaymentPath } from '../../routes.js'
+import { formatDeadline } from '../../utils/formatDeadline.js'
+import { formatNaira } from '../../utils/formatNaira.js'
 
 const BARCODE_WIDTHS = [2, 1, 3, 1, 2, 2, 1, 3, 1, 1, 2, 3, 1, 2, 1, 2, 3, 1, 1, 2, 2, 1, 3, 1, 2, 1, 2, 1, 3, 2]
 

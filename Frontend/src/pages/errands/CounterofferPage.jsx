@@ -1,12 +1,12 @@
 import { useState } from 'react'
 import { ArrowLeft } from 'lucide-react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import AppLayout from '../components/ui/AppLayout.jsx'
-import Button from '../components/ui/Button.jsx'
-import CategoryIllustration from '../components/ui/CategoryIllustration.jsx'
-import Icon from '../components/ui/Icon.jsx'
-import { findDemoErrand } from '../data/demoErrands.js'
-import { formatNaira } from '../utils/formatNaira.js'
+import AppLayout from '../../components/ui/AppLayout.jsx'
+import Button from '../../components/ui/Button.jsx'
+import CategoryIllustration from '../../components/ui/CategoryIllustration.jsx'
+import Icon from '../../components/ui/Icon.jsx'
+import { findDemoErrand } from '../../data/demoErrands.js'
+import { formatNaira } from '../../utils/formatNaira.js'
 
 /**
  * Send a counteroffer screen matching Figma node 40:2171 ("Runr · Send a counteroffer").

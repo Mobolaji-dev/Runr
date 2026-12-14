@@ -1,21 +1,21 @@
 import { useEffect, useState } from 'react'
 import { ArrowRight, Clock, Lock, MapPin, ShieldCheck } from 'lucide-react'
 import { Link } from 'react-router-dom'
-import AppLayout from '../components/ui/AppLayout.jsx'
-import Avatar from '../components/ui/Avatar.jsx'
-import CategoryIllustration from '../components/ui/CategoryIllustration.jsx'
-import Icon from '../components/ui/Icon.jsx'
-import StatusPill from '../components/ui/StatusPill.jsx'
-import { DEMO_ERRANDS } from '../data/demoErrands.js'
+import AppLayout from '../../components/ui/AppLayout.jsx'
+import Avatar from '../../components/ui/Avatar.jsx'
+import CategoryIllustration from '../../components/ui/CategoryIllustration.jsx'
+import Icon from '../../components/ui/Icon.jsx'
+import StatusPill from '../../components/ui/StatusPill.jsx'
+import { DEMO_ERRANDS } from '../../data/demoErrands.js'
 import {
   ROUTES,
   errandOffersPath,
   errandTrackPath,
   runnerTrackPath,
-} from '../routes.js'
-import { getCategoryLabel } from '../utils/categoryLabels.js'
-import { formatDeadline } from '../utils/formatDeadline.js'
-import { formatNaira } from '../utils/formatNaira.js'
+} from '../../routes.js'
+import { getCategoryLabel } from '../../utils/categoryLabels.js'
+import { formatDeadline } from '../../utils/formatDeadline.js'
+import { formatNaira } from '../../utils/formatNaira.js'
 
 /**
  * My Errands screen focused strictly on detailed Active Errands (no Requesting/Running switcher pill).
