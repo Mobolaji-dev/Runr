@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from 'react'
-import { ArrowRight, Bell, ChevronRight, Lock, MapPin } from 'lucide-react'
+import { ArrowRight, Bell, ChevronRight, Lock, MapPin, Star } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { getDashboardMock } from '../api/mocks/dashboardMock.js'
+import { getRunnerRating, getSenderRating } from '../api/reviewsApi.js'
 import AppLayout from '../components/ui/AppLayout.jsx'
 import Avatar from '../components/ui/Avatar.jsx'
 import CategoryIllustration from '../components/ui/CategoryIllustration.jsx'
@@ -27,16 +28,22 @@ function HomePage() {
   const [previewMode, setPreviewMode] = useState(() => {
     try { return window.localStorage.getItem('runr_preview_mode') || '' } catch { return '' }
   })
+  const [, setRatingTick] = useState(0)
 
   useEffect(() => {
     function syncMode() {
       try { setPreviewMode(window.localStorage.getItem('runr_preview_mode') || '') } catch { setPreviewMode('') }
     }
+    function syncRatings() {
+      setRatingTick((n) => n + 1)
+    }
     window.addEventListener('runr-mode-change', syncMode)
     window.addEventListener('storage', syncMode)
+    window.addEventListener('runr-rating-change', syncRatings)
     return () => {
       window.removeEventListener('runr-mode-change', syncMode)
       window.removeEventListener('storage', syncMode)
+      window.removeEventListener('runr-rating-change', syncRatings)
     }
   }, [])
 
@@ -122,29 +129,39 @@ function HomePage() {
                 </div>
               ) : data.verified_runners_nearby.length ? (
                 <ul className="grid grid-cols-3 gap-2.5">
-                  {data.verified_runners_nearby.map((runner, index) => (
-                    <li
-                      key={runner.id}
-                      className="flex h-[130px] flex-col items-center justify-center gap-1.5 rounded-[17px] border border-line bg-surface px-2 py-3 text-center"
-                    >
-                      <Avatar
-                        name={runner.full_name}
-                        src={runner.avatar_url}
-                        size="md"
-                        className={`h-12 w-12 ${RUNNER_TINTS[index % RUNNER_TINTS.length]}`}
-                        alt={`Verified runner ${runner.full_name}`}
-                      />
-                      <div className="flex max-w-full items-center gap-1">
-                        <span className="truncate text-[14px] leading-[18px] font-bold text-ink">
-                          {getFirstName(runner.full_name)}
+                  {data.verified_runners_nearby.map((runner, index) => {
+                    const rating = getRunnerRating(runner.full_name)
+                    return (
+                      <li
+                        key={runner.id}
+                        className="flex min-h-[144px] flex-col items-center justify-center gap-1 rounded-[17px] border border-line bg-surface px-2 py-3 text-center"
+                      >
+                        <Avatar
+                          name={runner.full_name}
+                          src={runner.avatar_url}
+                          size="md"
+                          className={`h-12 w-12 ${RUNNER_TINTS[index % RUNNER_TINTS.length]}`}
+                          alt={`Verified runner ${runner.full_name}`}
+                        />
+                        <div className="mt-0.5 flex max-w-full items-center gap-1">
+                          <span className="truncate text-[14px] leading-[18px] font-bold text-ink">
+                            {getFirstName(runner.full_name)}
+                          </span>
+                          <VerifiedBadge variant="compact" />
+                        </div>
+                        <span
+                          className="inline-flex items-center gap-0.5 text-[11.5px] leading-[15px] font-bold text-ink"
+                          aria-label={`Rated ${rating.average.toFixed(1)} out of 5`}
+                        >
+                          <Star size={11} aria-hidden="true" className="fill-amber-400 text-amber-500" />
+                          <span className="font-numbers">{rating.average.toFixed(1)}</span>
                         </span>
-                        <VerifiedBadge variant="compact" />
-                      </div>
-                      <span className="text-[11px] leading-[16px] font-medium text-muted">
-                        {runner.distance_km.toFixed(1)} km away
-                      </span>
-                    </li>
-                  ))}
+                        <span className="text-[11px] leading-[15px] font-medium text-muted">
+                          {runner.distance_km.toFixed(1)} km away
+                        </span>
+                      </li>
+                    )
+                  })}
                 </ul>
               ) : (
                 <p className="rounded-md bg-surface px-4 py-4 text-small text-muted">
@@ -197,11 +214,13 @@ function HomePage() {
                     const deadline = formatDeadline(errand.deadline)
                       .replace(/^Due /, '')
                       .replace(':00 ', ' ')
+                    const posterName = errand.poster?.full_name || 'Ayo A.'
+                    const senderRating = getSenderRating(posterName)
                     return (
                       <li key={errand.id}>
                         <Link
                           to={errandDetailPath(errand.id)}
-                          className="flex h-full min-h-[182px] flex-col overflow-hidden rounded-[18px] border border-line bg-surface transition-colors hover:border-primary-link focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                          className="flex h-full min-h-[208px] flex-col overflow-hidden rounded-[18px] border border-line bg-surface transition-colors hover:border-primary-link focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
                         >
                           <CategoryIllustration category={errand.category} className="!h-[70px]" />
                           <div className="flex flex-1 flex-col gap-1 px-3 py-2.5">
@@ -211,6 +230,24 @@ function HomePage() {
                             <h3 className="line-clamp-2 min-h-[34px] text-[13.5px] leading-[17px] font-bold text-ink">
                               {errand.title}
                             </h3>
+                            <div className="flex items-center justify-between gap-1 pt-0.5">
+                              <span className="flex min-w-0 items-center gap-1">
+                                <Avatar name={posterName} size="sm" className="!h-4 !w-4" alt="" />
+                                <span className="truncate text-[11px] font-medium text-muted">
+                                  {posterName}
+                                </span>
+                              </span>
+                              <span className="inline-flex shrink-0 items-center gap-0.5 text-[11px] font-bold text-ink">
+                                <Star
+                                  size={10}
+                                  aria-hidden="true"
+                                  className="fill-amber-400 text-amber-500"
+                                />
+                                <span className="font-numbers">
+                                  {senderRating.average.toFixed(1)}
+                                </span>
+                              </span>
+                            </div>
                             <div className="mt-auto flex items-baseline justify-between gap-1 pt-2">
                               <span className="font-numbers text-[14px] leading-[20px] font-bold text-ink">
                                 {formatNaira(errand.price_kobo)}

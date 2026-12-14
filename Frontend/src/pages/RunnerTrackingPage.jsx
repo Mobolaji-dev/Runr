@@ -3,12 +3,11 @@ import {
   AlertTriangle,
   ArrowLeft,
   ArrowRightLeft,
-  CheckCircle2,
-  Clock,
+  Info,
   MapPin,
   MessageCircle,
   Phone,
-  ShieldCheck,
+  Star,
 } from 'lucide-react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import {
@@ -17,6 +16,7 @@ import {
   markRunnerCompleted,
   reportTrackingProblem,
 } from '../api/escrowApi.js'
+import { getTaskSenderRating, submitSenderRating } from '../api/reviewsApi.js'
 import AppLayout from '../components/ui/AppLayout.jsx'
 import Avatar from '../components/ui/Avatar.jsx'
 import BottomSheet from '../components/ui/BottomSheet.jsx'
@@ -65,6 +65,9 @@ function RunnerTrackingPage() {
   const [isDoneSheetOpen, setDoneSheetOpen] = useState(false)
   const [isReportSheetOpen, setReportSheetOpen] = useState(false)
   const [reportReason, setReportReason] = useState('')
+  const [selectedStars, setSelectedStars] = useState(0)
+  const [submittedStars, setSubmittedStars] = useState(() => getTaskSenderRating(id))
+  const [isSubmittingRating, setIsSubmittingRating] = useState(false)
 
   const loadTracking = useCallback(async () => {
     try {
@@ -138,6 +141,22 @@ function RunnerTrackingPage() {
       showToast('Problem reported. Release paused.')
     } finally {
       setIsReporting(false)
+    }
+  }
+
+  async function handleSubmitSenderRating() {
+    if (isSubmittingRating || !task || selectedStars < 1) return
+    setIsSubmittingRating(true)
+    try {
+      await submitSenderRating({
+        taskId: task.id,
+        senderName: 'Ayo A.',
+        rating: selectedStars,
+      })
+      setSubmittedStars(selectedStars)
+      showToast(`Rated sender ${selectedStars} stars.`)
+    } finally {
+      setIsSubmittingRating(false)
     }
   }
 
@@ -247,97 +266,119 @@ function RunnerTrackingPage() {
           />
         </section>
 
-        {/* Dual-Party Confirmation Checklist (Runner perspective) */}
-        <section
-          aria-labelledby="runner-release-check"
-          className="rounded-[19px] border border-line bg-surface p-4"
-        >
-          <div className="flex items-center justify-between gap-2">
-            <h2 id="runner-release-check" className="text-[15px] font-bold text-ink">
-              Two-party release check
-            </h2>
-            <span className="inline-flex items-center gap-1 text-[11px] font-bold text-primary-link">
-              <Icon icon={ShieldCheck} size={14} strokeWidth={2} />
-              <span>Escrow protected</span>
+        {/* Post-errand Star-Only Rating Card for the Sender (shown on Marketplace errands) */}
+        {isCompleted && (
+          <section
+            aria-labelledby="rate-sender-heading"
+            className="rounded-[19px] border border-tint-green-accent bg-surface p-4 text-center"
+          >
+            <div className="flex flex-col items-center">
+              <Avatar
+                name={posterName}
+                size="md"
+                className="h-12 w-12"
+                alt={`Rate sender ${posterName}`}
+              />
+              <h2 id="rate-sender-heading" className="mt-2.5 text-[16px] font-bold text-ink">
+                {submittedStars ? `You rated ${posterName}` : `Rate ${posterName}`}
+              </h2>
+              <p className="mt-0.5 text-[12px] font-medium text-muted">
+                {submittedStars
+                  ? 'Your star rating is now reflected on marketplace errands.'
+                  : 'Rate how the sender behaved — only stars are shown on the marketplace.'}
+              </p>
+
+              {submittedStars ? (
+                <div
+                  className="mt-3 inline-flex items-center gap-1.5 rounded-pill bg-tint-green px-3.5 py-1.5"
+                  aria-label={`Rated ${submittedStars} out of 5 stars`}
+                >
+                  {[1, 2, 3, 4, 5].map((star) => (
+                    <Star
+                      key={star}
+                      size={18}
+                      aria-hidden="true"
+                      className={
+                        star <= submittedStars ? 'fill-amber-400 text-amber-500' : 'text-line'
+                      }
+                    />
+                  ))}
+                  <span className="font-numbers ml-1 text-[13px] font-bold text-on-primary-surface">
+                    {submittedStars}.0
+                  </span>
+                </div>
+              ) : (
+                <>
+                  <div
+                    role="radiogroup"
+                    aria-label={`Rate ${posterName} from 1 to 5 stars`}
+                    className="mt-3 flex items-center justify-center gap-1"
+                  >
+                    {[1, 2, 3, 4, 5].map((star) => {
+                      const active = star <= selectedStars
+                      return (
+                        <button
+                          key={star}
+                          type="button"
+                          role="radio"
+                          aria-checked={selectedStars === star}
+                          aria-label={`${star} ${star === 1 ? 'star' : 'stars'}`}
+                          onClick={() => setSelectedStars(star)}
+                          className="inline-flex h-12 w-12 items-center justify-center rounded-pill transition-transform hover:scale-110 focus-visible:outline-2 focus-visible:outline-primary-link"
+                        >
+                          <Star
+                            size={28}
+                            aria-hidden="true"
+                            className={
+                              active
+                                ? 'fill-amber-400 text-amber-500'
+                                : 'text-line hover:text-amber-400'
+                            }
+                          />
+                        </button>
+                      )
+                    })}
+                  </div>
+                  <Button
+                    type="button"
+                    disabled={selectedStars < 1}
+                    isLoading={isSubmittingRating}
+                    onClick={handleSubmitSenderRating}
+                    className="mt-3 h-[44px] min-h-[44px] rounded-[12px] text-[14px]"
+                  >
+                    {selectedStars > 0
+                      ? `Submit ${selectedStars}-star rating`
+                      : 'Select a star rating'}
+                  </Button>
+                </>
+              )}
+            </div>
+          </section>
+        )}
+
+        {/* Lightweight NB note for two-party escrow release (no heavy card) */}
+        <div className="space-y-2 px-1">
+          <p className="flex items-start gap-2 text-[12.5px] leading-[18px] font-medium text-muted">
+            <Icon icon={Info} size={15} strokeWidth={2} className="mt-0.5 shrink-0 text-primary-link" />
+            <span>
+              <strong className="font-bold text-ink">NB:</strong> Your payout releases automatically
+              once both you and the sender confirm delivery.
             </span>
-          </div>
-          <p className="mt-1 text-[12px] leading-[17px] font-medium text-muted">
-            Your payout releases automatically as soon as both you and the sender confirm delivery.
           </p>
 
-          <ul className="mt-3.5 space-y-2.5">
-            <li className="flex items-center justify-between gap-3 rounded-[12px] bg-bg px-3 py-2.5 text-[13px]">
-              <span className="flex items-center gap-2 font-bold text-ink">
-                <Icon icon={CheckCircle2} size={18} className="text-primary-link" />
-                <span>Sender funded escrow</span>
-              </span>
-              <span className="text-[12px] font-bold text-primary-link">Confirmed</span>
-            </li>
-
-            <li className="flex items-center justify-between gap-3 rounded-[12px] bg-bg px-3 py-2.5 text-[13px]">
-              <span className="flex items-center gap-2 font-bold text-ink">
-                <Icon
-                  icon={runnerConfirmed ? CheckCircle2 : Clock}
-                  size={18}
-                  className={runnerConfirmed ? 'text-primary-link' : 'text-held'}
-                />
-                <span>You (Runner)</span>
-              </span>
-              <span
-                className={`text-[12px] font-bold ${
-                  runnerConfirmed ? 'text-primary-link' : 'text-held'
-                }`}
-              >
-                {runnerConfirmed ? 'Marked delivered' : 'Deliver & mark done'}
-              </span>
-            </li>
-
-            <li className="flex items-center justify-between gap-3 rounded-[12px] bg-bg px-3 py-2.5 text-[13px]">
-              <span className="flex items-center gap-2 font-bold text-ink">
-                <Icon
-                  icon={senderConfirmed ? CheckCircle2 : Clock}
-                  size={18}
-                  className={senderConfirmed ? 'text-primary-link' : 'text-muted'}
-                />
-                <span>Sender ({posterName})</span>
-              </span>
-              <span
-                className={`text-[12px] font-bold ${
-                  senderConfirmed
-                    ? 'text-primary-link'
-                    : runnerConfirmed && !isDisputed
-                      ? 'text-held'
-                      : 'text-muted'
-                }`}
-              >
-                {senderConfirmed
-                  ? 'Confirmed & released'
-                  : runnerConfirmed && !isDisputed
-                    ? 'Awaiting confirmation'
-                    : 'Waiting for delivery'}
-              </span>
-            </li>
-          </ul>
-
-          {/* Sandbox helper so the runner can simulate the sender confirming */}
           {task.sandbox_mode && task.status === 'SUBMITTED' && (
-            <div className="mt-3.5 rounded-[12px] border border-dashed border-line bg-bg/60 p-3">
-              <p className="text-[11.5px] leading-[16px] font-medium text-muted">
-                Sandbox test control: simulate the sender confirming receipt to trigger escrow
-                payout.
-              </p>
-              <Button
-                type="button"
-                variant="secondary"
-                isLoading={isSimulatingSender}
-                onClick={handleSimulateSenderConfirm}
-                className="mt-2.5 h-10 min-h-[40px] rounded-[10px] text-[13px]"
-              >
-                Simulate sender confirming delivery
-              </Button>
-            </div>
+            <button
+              type="button"
+              disabled={isSimulatingSender}
+              onClick={handleSimulateSenderConfirm}
+              className="ml-[23px] text-[12px] font-bold text-primary-link underline hover:opacity-80 disabled:opacity-50"
+            >
+              {isSimulatingSender
+                ? 'Simulating sender confirmation…'
+                : 'Sandbox: simulate sender confirming delivery'}
+            </button>
           )}
-        </section>
+        </div>
 
         {/* Sender Contact, Route & Instructions */}
         <section className="space-y-4 rounded-[19px] border border-line bg-surface p-4">

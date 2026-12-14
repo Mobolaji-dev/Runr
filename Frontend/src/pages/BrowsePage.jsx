@@ -1,10 +1,13 @@
 import { useEffect, useState } from 'react'
-import { ArrowLeft } from 'lucide-react'
+import { ArrowLeft, Star } from 'lucide-react'
 import { Link } from 'react-router-dom'
+import { getSenderRating } from '../api/reviewsApi.js'
 import { DEMO_ERRANDS } from '../data/demoErrands.js'
 import AppLayout from '../components/ui/AppLayout.jsx'
+import Avatar from '../components/ui/Avatar.jsx'
 import CategoryIllustration from '../components/ui/CategoryIllustration.jsx'
 import Icon from '../components/ui/Icon.jsx'
+import VerifiedBadge from '../components/ui/VerifiedBadge.jsx'
 import { ROUTES } from '../routes.js'
 import { getCategoryLabel } from '../utils/categoryLabels.js'
 import { formatDeadline } from '../utils/formatDeadline.js'
@@ -25,6 +28,7 @@ function BrowsePage() {
       return 'REQUESTING'
     }
   })
+  const [, setRatingTick] = useState(0)
 
   useEffect(() => {
     function syncMode() {
@@ -34,11 +38,16 @@ function BrowsePage() {
         setMode('REQUESTING')
       }
     }
+    function syncRatings() {
+      setRatingTick((n) => n + 1)
+    }
     window.addEventListener('runr-mode-change', syncMode)
     window.addEventListener('storage', syncMode)
+    window.addEventListener('runr-rating-change', syncRatings)
     return () => {
       window.removeEventListener('runr-mode-change', syncMode)
       window.removeEventListener('storage', syncMode)
+      window.removeEventListener('runr-rating-change', syncRatings)
     }
   }, [])
 
@@ -93,42 +102,70 @@ function BrowsePage() {
                 const deadline = formatDeadline(errand.deadline)
                   .replace(/^Due /, '')
                   .replace(':00 ', ' ')
+                const posterName = errand.poster?.full_name || 'Ayo A.'
+                const senderRating = getSenderRating(posterName)
                 return (
                   <li key={errand.id}>
                     <Link
                       to={`/errands/${errand.id}`}
                       onClick={() => setSelectedId(errand.id)}
                       aria-current={isSelected ? 'true' : undefined}
-                      className={`flex min-h-[85px] min-w-0 items-center gap-2.5 rounded-[15px] border bg-surface px-[11px] py-[9px] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${
+                      className={`block rounded-[15px] border bg-surface px-[11px] py-[10px] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${
                         isSelected
                           ? 'border-tint-green-accent'
                           : 'border-line hover:border-primary-link'
                       }`}
                     >
-                      <span className="h-12 w-12 shrink-0 overflow-hidden rounded-[12px]">
-                        <CategoryIllustration
-                          category={errand.category}
-                          className="!h-full !w-full"
-                        />
-                      </span>
+                      <div className="flex min-w-0 items-center gap-2.5">
+                        <span className="h-12 w-12 shrink-0 overflow-hidden rounded-[12px]">
+                          <CategoryIllustration
+                            category={errand.category}
+                            className="!h-full !w-full"
+                          />
+                        </span>
 
-                      <span className="min-w-0 flex-1">
-                        <span className="block text-[13.5px] leading-[17px] font-bold text-ink">
-                          {errand.title}
+                        <span className="min-w-0 flex-1">
+                          <span className="block text-[13.5px] leading-[17px] font-bold text-ink">
+                            {errand.title}
+                          </span>
+                          <span className="mt-0.5 block text-[11px] leading-[15px] font-medium text-muted">
+                            {getCategoryLabel(errand.category)}
+                          </span>
                         </span>
-                        <span className="mt-0.5 block text-[11px] leading-[15px] font-medium text-muted">
-                          {getCategoryLabel(errand.category)}
-                        </span>
-                      </span>
 
-                      <span className="flex w-[96px] shrink-0 flex-col items-end gap-0.5 text-right">
-                        <span className="font-numbers text-[15px] leading-[19px] font-bold text-primary-link">
-                          {formatNaira(errand.price_kobo)}
+                        <span className="flex w-[96px] shrink-0 flex-col items-end gap-0.5 text-right">
+                          <span className="font-numbers text-[15px] leading-[19px] font-bold text-primary-link">
+                            {formatNaira(errand.price_kobo)}
+                          </span>
+                          <span className="text-[10.5px] leading-[15px] font-medium text-muted">
+                            {deadline}
+                          </span>
                         </span>
-                        <span className="text-[10.5px] leading-[15px] font-medium text-muted">
-                          {deadline}
+                      </div>
+
+                      <div className="mt-2 flex items-center justify-between gap-2 border-t border-line/70 pt-2">
+                        <span className="flex min-w-0 items-center gap-1.5">
+                          <Avatar name={posterName} size="sm" className="!h-5 !w-5" alt="" />
+                          <span className="truncate text-[11.5px] font-bold text-ink">
+                            {posterName}
+                          </span>
+                          {errand.poster?.is_verified_student && (
+                            <VerifiedBadge variant="compact" />
+                          )}
                         </span>
-                      </span>
+                        <span
+                          className="inline-flex shrink-0 items-center gap-1 rounded-pill bg-bg px-2 py-0.5 text-[11px] font-bold text-ink"
+                          aria-label={`Sender rated ${senderRating.average.toFixed(1)} out of 5`}
+                        >
+                          <Star
+                            size={11}
+                            aria-hidden="true"
+                            className="fill-amber-400 text-amber-500"
+                          />
+                          <span className="font-numbers">{senderRating.average.toFixed(1)}</span>
+                          <span className="font-medium text-muted">sender</span>
+                        </span>
+                      </div>
                     </Link>
                   </li>
                 )

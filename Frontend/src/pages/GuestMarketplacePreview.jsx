@@ -1,5 +1,6 @@
-import { ArrowRight, Bell, MapPin, Smile } from 'lucide-react'
+import { ArrowRight, Bell, MapPin, Smile, Star } from 'lucide-react'
 import { Link } from 'react-router-dom'
+import { getRunnerRating, getSenderRating } from '../api/reviewsApi.js'
 import { DEMO_ERRANDS } from '../data/demoErrands.js'
 import AppLayout from '../components/ui/AppLayout.jsx'
 import Avatar from '../components/ui/Avatar.jsx'
@@ -57,26 +58,36 @@ function GuestMarketplacePreview() {
           </div>
 
           <ul className="grid grid-cols-3 gap-2.5">
-            {RUNNERS.map((runner) => (
-              <li
-                key={runner.name}
-                className="flex h-[130px] flex-col items-center justify-center gap-1.5 rounded-[17px] border border-line bg-surface px-2 py-3 text-center"
-              >
-                <Avatar
-                  name={runner.name}
-                  size="md"
-                  className={`h-12 w-12 ${runner.tint}`}
-                  alt={`Verified campus runner ${runner.name}`}
-                />
-                <span className="flex items-center gap-1 text-[14px] leading-[18px] font-bold text-ink">
-                  {runner.name}
-                  <VerifiedBadge variant="compact" />
-                </span>
-                <span className="text-[11px] leading-[16px] font-medium text-muted">
-                  Campus runner
-                </span>
-              </li>
-            ))}
+            {RUNNERS.map((runner) => {
+              const rating = getRunnerRating(runner.name)
+              return (
+                <li
+                  key={runner.name}
+                  className="flex min-h-[144px] flex-col items-center justify-center gap-1 rounded-[17px] border border-line bg-surface px-2 py-3 text-center"
+                >
+                  <Avatar
+                    name={runner.name}
+                    size="md"
+                    className={`h-12 w-12 ${runner.tint}`}
+                    alt={`Verified campus runner ${runner.name}`}
+                  />
+                  <span className="mt-0.5 flex items-center gap-1 text-[14px] leading-[18px] font-bold text-ink">
+                    {runner.name}
+                    <VerifiedBadge variant="compact" />
+                  </span>
+                  <span
+                    className="inline-flex items-center gap-0.5 text-[11.5px] leading-[15px] font-bold text-ink"
+                    aria-label={`Rated ${rating.average.toFixed(1)} out of 5`}
+                  >
+                    <Star size={11} aria-hidden="true" className="fill-amber-400 text-amber-500" />
+                    <span className="font-numbers">{rating.average.toFixed(1)}</span>
+                  </span>
+                  <span className="text-[11px] leading-[15px] font-medium text-muted">
+                    Campus runner
+                  </span>
+                </li>
+              )
+            })}
           </ul>
 
           <div className="flex items-center gap-2 rounded-md bg-tint-green px-3 py-2 text-[12px] leading-[16px] font-medium text-muted">
@@ -102,34 +113,54 @@ function GuestMarketplacePreview() {
           </div>
 
           <ul className="grid grid-cols-2 gap-2.5">
-            {DEMO_ERRANDS.slice(0, 2).map((errand) => (
-              <li key={errand.id}>
-                <Link
-                  to={`/errands/${errand.id}`}
-                  className="flex h-full min-h-[182px] flex-col overflow-hidden rounded-[18px] border border-line bg-surface transition-colors hover:border-primary-link focus-visible:outline-2 focus-visible:outline-primary"
-                >
-                  <CategoryIllustration category={errand.category} className="!h-[70px]" />
-                  <div className="flex flex-1 flex-col gap-1 px-3 py-2.5">
-                    <span className="text-[10px] leading-[13px] font-bold tracking-[0.35px] uppercase text-muted">
-                      {getCategoryLabel(errand.category)}
-                    </span>
-                    <span className="line-clamp-2 min-h-[34px] text-[13.5px] leading-[17px] font-bold text-ink">
-                      {errand.title}
-                    </span>
-                    <span className="mt-auto flex items-baseline justify-between gap-1 pt-2">
-                      <span className="font-numbers text-[14px] leading-[20px] font-bold text-ink">
-                        {formatNaira(errand.price_kobo)}
+            {DEMO_ERRANDS.slice(0, 2).map((errand) => {
+              const posterName = errand.poster?.full_name || 'Ayo A.'
+              const senderRating = getSenderRating(posterName)
+              return (
+                <li key={errand.id}>
+                  <Link
+                    to={`/errands/${errand.id}`}
+                    className="flex h-full min-h-[208px] flex-col overflow-hidden rounded-[18px] border border-line bg-surface transition-colors hover:border-primary-link focus-visible:outline-2 focus-visible:outline-primary"
+                  >
+                    <CategoryIllustration category={errand.category} className="!h-[70px]" />
+                    <div className="flex flex-1 flex-col gap-1 px-3 py-2.5">
+                      <span className="text-[10px] leading-[13px] font-bold tracking-[0.35px] uppercase text-muted">
+                        {getCategoryLabel(errand.category)}
                       </span>
-                      <span className="text-[11px] leading-[16px] font-medium text-muted">
-                        {formatDeadline(errand.deadline)
-                          .replace(/^Due /, '')
-                          .replace(':00 ', ' ')}
+                      <span className="line-clamp-2 min-h-[34px] text-[13.5px] leading-[17px] font-bold text-ink">
+                        {errand.title}
                       </span>
-                    </span>
-                  </div>
-                </Link>
-              </li>
-            ))}
+                      <span className="flex items-center justify-between gap-1 pt-0.5">
+                        <span className="flex min-w-0 items-center gap-1">
+                          <Avatar name={posterName} size="sm" className="!h-4 !w-4" alt="" />
+                          <span className="truncate text-[11px] font-medium text-muted">
+                            {posterName}
+                          </span>
+                        </span>
+                        <span className="inline-flex shrink-0 items-center gap-0.5 text-[11px] font-bold text-ink">
+                          <Star
+                            size={10}
+                            aria-hidden="true"
+                            className="fill-amber-400 text-amber-500"
+                          />
+                          <span className="font-numbers">{senderRating.average.toFixed(1)}</span>
+                        </span>
+                      </span>
+                      <span className="mt-auto flex items-baseline justify-between gap-1 pt-2">
+                        <span className="font-numbers text-[14px] leading-[20px] font-bold text-ink">
+                          {formatNaira(errand.price_kobo)}
+                        </span>
+                        <span className="text-[11px] leading-[16px] font-medium text-muted">
+                          {formatDeadline(errand.deadline)
+                            .replace(/^Due /, '')
+                            .replace(':00 ', ' ')}
+                        </span>
+                      </span>
+                    </div>
+                  </Link>
+                </li>
+              )
+            })}
           </ul>
         </section>
 

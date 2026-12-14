@@ -15,8 +15,10 @@ export const DEMO_ERRANDS = [
     deadline: deadlineAt(0, 16),
     meeting_point: 'Campus mailroom',
     dropoff_point: 'Hall B reception',
-    description: 'Collect one small parcel from the mailroom and leave it with the attendant at Hall B reception.',
+    description:
+      'Collect one small parcel from the mailroom and leave it with the attendant at Hall B reception.',
     status: 'OPEN',
+    poster: { id: 'poster-1', full_name: 'Ayo A.', is_verified_student: true },
   },
   {
     id: 'errand-open-2',
@@ -28,6 +30,7 @@ export const DEMO_ERRANDS = [
     dropoff_point: 'Block C common room',
     description: 'Pick up the snacks from the tuck shop and bring them to the common room.',
     status: 'OPEN',
+    poster: { id: 'poster-2', full_name: 'Chidi K.', is_verified_student: true },
   },
   {
     id: 'errand-open-3',
@@ -39,6 +42,7 @@ export const DEMO_ERRANDS = [
     dropoff_point: 'Moremi Hall, room 14',
     description: 'Collect the labelled laundry bag and bring it to Moremi Hall.',
     status: 'OPEN',
+    poster: { id: 'poster-3', full_name: 'Kemi O.', is_verified_student: true },
   },
   {
     id: 'errand-open-4',
@@ -50,6 +54,7 @@ export const DEMO_ERRANDS = [
     dropoff_point: 'Jaja Hall',
     description: 'Pick up a phone charger from the gate desk.',
     status: 'OPEN',
+    poster: { id: 'poster-4', full_name: 'Seyi B.', is_verified_student: true },
   },
   {
     id: 'errand-open-5',
@@ -61,6 +66,7 @@ export const DEMO_ERRANDS = [
     dropoff_point: 'Faculty of Science',
     description: 'Print the lecture notes and bring them to the Faculty of Science.',
     status: 'OPEN',
+    poster: { id: 'poster-5', full_name: 'Damilola F.', is_verified_student: true },
   },
   {
     id: 'errand-open-6',
@@ -72,6 +78,7 @@ export const DEMO_ERRANDS = [
     dropoff_point: 'Moremi Hall',
     description: 'Pick up the requested stationery from the campus bookshop.',
     status: 'OPEN',
+    poster: { id: 'poster-6', full_name: 'Ibrahim S.', is_verified_student: false },
   },
 ]
 

@@ -1,10 +1,13 @@
 import { useEffect, useState } from 'react'
-import { ArrowLeft } from 'lucide-react'
+import { ArrowLeft, Star } from 'lucide-react'
 import { useNavigate, useParams } from 'react-router-dom'
+import { getSenderRating } from '../api/reviewsApi.js'
 import AppLayout from '../components/ui/AppLayout.jsx'
+import Avatar from '../components/ui/Avatar.jsx'
 import Button from '../components/ui/Button.jsx'
 import CategoryIllustration from '../components/ui/CategoryIllustration.jsx'
 import Icon from '../components/ui/Icon.jsx'
+import VerifiedBadge from '../components/ui/VerifiedBadge.jsx'
 import { findDemoErrand } from '../data/demoErrands.js'
 import { ROUTES, counterofferPath, errandOffersPath } from '../routes.js'
 import { formatDeadline } from '../utils/formatDeadline.js'
@@ -46,6 +49,8 @@ function ErrandDetailPage() {
 
   const isRunning = mode === 'RUNNING'
   const deadline = formatDeadline(errand.deadline).replace(/^Due /, '').replace(':00 ', ' ')
+  const posterName = errand.poster?.full_name || 'Ayo A.'
+  const senderRating = getSenderRating(posterName)
 
   return (
     <AppLayout hideNav className="px-6 pt-3 pb-40">
@@ -89,6 +94,34 @@ function ErrandDetailPage() {
             category={errand.category}
             className="pointer-events-none absolute right-3 bottom-3 !h-[74px] !w-[74px] !bg-transparent"
           />
+        </section>
+
+        <section
+          aria-label="Sender details"
+          className="flex items-center justify-between gap-3 rounded-[18px] border border-line bg-surface px-4 py-3.5"
+        >
+          <div className="flex min-w-0 items-center gap-3">
+            <Avatar name={posterName} size="md" className="h-11 w-11" alt={`Sender ${posterName}`} />
+            <div className="min-w-0">
+              <p className="text-[11px] font-medium text-muted">Posted by</p>
+              <div className="flex items-center gap-1.5">
+                <p className="truncate text-[15px] leading-[20px] font-bold text-ink">
+                  {posterName}
+                </p>
+                {errand.poster?.is_verified_student && <VerifiedBadge variant="compact" />}
+              </div>
+            </div>
+          </div>
+          <div
+            className="shrink-0 rounded-[12px] bg-bg px-3 py-1.5 text-right"
+            aria-label={`Sender rated ${senderRating.average.toFixed(1)} out of 5`}
+          >
+            <div className="inline-flex items-center gap-1 text-[14px] font-extrabold text-ink">
+              <Star size={14} aria-hidden="true" className="fill-amber-400 text-amber-500" />
+              <span className="font-numbers">{senderRating.average.toFixed(1)}</span>
+            </div>
+            <p className="text-[10.5px] font-medium text-muted">Sender rating</p>
+          </div>
         </section>
 
         <dl className="space-y-3 rounded-[18px] border border-line bg-surface px-4 py-3.5 text-[14px] leading-[20px]">
