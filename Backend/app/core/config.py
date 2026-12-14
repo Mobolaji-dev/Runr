@@ -9,6 +9,7 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
 
     app_env: str = "development"
+    cors_origins: str = "http://localhost:5173,http://127.0.0.1:5173"
     database_url: str = "postgresql+asyncpg://runr:runr@localhost:5432/runr"
     supabase_url: str = ""
     supabase_publishable_key: str = ""
@@ -21,10 +22,15 @@ class Settings(BaseSettings):
     auto_release_hours: int = 24
     proximity_radius_m: int = 150
 
+    @property
+    def cors_origins_list(self) -> list[str]:
+        return [origin.strip().rstrip("/") for origin in self.cors_origins.split(",") if origin.strip()]
+
     @model_validator(mode="after")
     def normalize_connection_urls(self) -> "Settings":
         self.supabase_url = self.supabase_url.rstrip("/")
         self.novac_base_url = (self.novac_base_url or "https://api.novacpayment.com/api/v1").rstrip("/")
+        self.cors_origins = ",".join(self.cors_origins_list)
         database_url = make_url(self.database_url)
         if database_url.drivername == "postgresql" or database_url.drivername.startswith("postgresql+"):
             query = dict(database_url.query)
