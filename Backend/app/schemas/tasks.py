@@ -61,6 +61,19 @@ class TaskCardResponse(BaseModel):
     created_at: datetime
 
 
+class TaskPaymentSummary(BaseModel):
+    transaction_reference: str
+    amount_kobo: int
+    status: str
+    checkout_url: str | None = None
+
+
+class TaskPayoutSummary(BaseModel):
+    payout_reference: str
+    amount_kobo: int
+    status: str
+
+
 class TaskResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
@@ -85,7 +98,8 @@ class TaskResponse(BaseModel):
     completed_at: datetime | None = None
     auto_release_at: datetime | None = None
     payout_status: str | None = None
-    payment: dict[str, str] | None = None
+    payment: TaskPaymentSummary | None = None
+    payout: TaskPayoutSummary | None = None
 
 
 class TaskRole(StrEnum):
@@ -102,6 +116,57 @@ class TaskPageResponse(BaseModel):
 class CreateTaskResponse(BaseModel):
     task: TaskResponse
     payment: None = None
+
+
+class StartTaskPaymentResponse(BaseModel):
+    transaction_reference: str
+    amount_kobo: int
+    status: str
+    checkout_url: str
+
+
+class VerifyTaskPaymentRequest(BaseModel):
+    transaction_reference: str = Field(min_length=16, max_length=50)
+
+
+class VerifyTaskPaymentResponse(BaseModel):
+    task_id: UUID
+    transaction_reference: str
+    payment_status: str
+    task_status: TaskStatus
+    ledger_status: str | None = None
+
+
+class SetRunnerPayoutAccountRequest(BaseModel):
+    bank_code: str = Field(min_length=1, max_length=20)
+    account_number: str = Field(pattern=r"^\d{10}$")
+
+    @field_validator("bank_code", "account_number")
+    @classmethod
+    def trim_bank_fields(cls, value: str) -> str:
+        value = value.strip()
+        if not value:
+            raise ValueError("This field cannot be blank")
+        return value
+
+
+class RunnerPayoutAccountResponse(BaseModel):
+    bank_code: str
+    account_name: str
+    account_number_last4: str
+
+
+class BankResponse(BaseModel):
+    code: str
+    name: str
+
+
+class TaskPayoutResponse(BaseModel):
+    task_id: UUID
+    payout_reference: str
+    amount_kobo: int
+    status: str
+    message: str | None = None
 
 
 class OfferResponse(BaseModel):
