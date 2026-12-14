@@ -126,6 +126,9 @@ class TaskPayment(Base):
         Enum(PaymentStatus, name="task_payment_status"), nullable=False, default=PaymentStatus.PENDING
     )
     checkout_url: Mapped[str | None] = mapped_column(Text, nullable=True)
+    checkout_started_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
     paid_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now())
 
