@@ -7,6 +7,7 @@ This folder contains the agreed HTTP request and response shapes for frontend in
 - [Authentication](auth.md) — signup, login, current user, validation, and error responses.
 - [Errands and tasks](tasks.md) — configuration, feed, task detail, posting, and task actions.
 - [Implemented task API (current behavior)](tasks-implemented.md) — exact request and response examples for endpoints currently implemented. Update this file as backend endpoints are added or changed.
+- [Implemented payment API](payments-implemented.md) — exact Novac checkout, payment verification, runner payout-account, and payout release contracts.
 
 ## Shared conventions
 
