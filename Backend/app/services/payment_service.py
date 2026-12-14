@@ -1,9 +1,11 @@
-from datetime import datetime, timezone
+import asyncio
+import time
+from datetime import datetime, timedelta, timezone
 from decimal import Decimal, InvalidOperation
 from uuid import UUID, uuid4
 
 from fastapi import HTTPException
-from sqlalchemy import func, select
+from sqlalchemy import func, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
@@ -38,6 +40,11 @@ def get_novac_client() -> NovacClient:
     return NovacClient(base_url=settings.novac_base_url, api_key=settings.novac_api_key)
 
 
+_BANKS_CACHE_TTL_SECONDS = 1800
+_banks_cache: tuple[float, list[BankResponse]] | None = None
+_banks_cache_lock = asyncio.Lock()
+
+
 class PaymentService:
     def __init__(self, session: AsyncSession) -> None:
         self.session = session
@@ -66,6 +73,7 @@ class PaymentService:
         if not settings.novac_checkout_redirect_url:
             raise HTTPException(status_code=503, detail="Novac checkout redirect URL is not configured.")
         payment = existing
+        created_attempt = False
         if payment is None:
             reference = f"RUNR{uuid4().hex}"
             payment = TaskPayment(
@@ -74,6 +82,7 @@ class PaymentService:
                 amount_kobo=task.price_kobo,
                 status=PaymentStatus.PENDING,
                 checkout_url=None,
+                checkout_started_at=datetime.now(timezone.utc),
             )
             self.session.add(payment)
             try:
@@ -91,9 +100,29 @@ class PaymentService:
                     raise
                 if payment.checkout_url is not None:
                     return self._payment_response(payment)
-                await self.session.commit()
+                # The insert winner owns the provider request. A duplicate caller
+                # must never submit the same reference or alter its status.
+                raise HTTPException(status_code=409, detail="Checkout is being prepared; retry shortly.")
+            created_attempt = True
             reference = payment.transaction_reference
         else:
+            # A null URL means a previous provider request did not finish. Claim a
+            # stale attempt atomically; only one caller may retry that reference.
+            stale_before = datetime.now(timezone.utc) - timedelta(seconds=60)
+            claimed = await self.session.execute(
+                update(TaskPayment)
+                .where(
+                    TaskPayment.id == payment.id,
+                    TaskPayment.status == PaymentStatus.PENDING,
+                    TaskPayment.checkout_url.is_(None),
+                    TaskPayment.checkout_started_at <= stale_before,
+                )
+                .values(checkout_started_at=datetime.now(timezone.utc))
+            )
+            await self.session.commit()
+            if claimed.rowcount != 1:
+                raise HTTPException(status_code=409, detail="Checkout is being prepared; retry shortly.")
+            await self.session.refresh(payment)
             reference = payment.transaction_reference
         try:
             checkout_url = await get_novac_client().initiate_checkout(
@@ -106,7 +135,7 @@ class PaymentService:
                 task_id=str(task.id),
             )
         except NovacRejected as exc:
-            if payment is not None and exc.status_code in {400, 401, 403, 404, 422}:
+            if created_attempt and payment is not None and exc.status_code in {400, 401, 403, 404, 422}:
                 payment.status = PaymentStatus.FAILED
                 await self.session.commit()
             raise HTTPException(status_code=503, detail="Novac checkout is temporarily unavailable.") from exc
@@ -268,8 +297,11 @@ class PaymentService:
         if str(provider_data.get("reference", "")) != reference:
             raise HTTPException(status_code=409, detail="Novac returned a different payout reference.")
         provider_state = str(provider_data.get("status", "pending")).lower()
-        self._verify_payout_amount(provider_data.get("amount"), payout.amount_kobo)
-        if str(provider_data.get("currency", "NGN")).upper() != "NGN":
+        if provider_state == "successful":
+            self._verify_payout_amount(provider_data.get("amount"), payout.amount_kobo)
+        elif provider_data.get("amount") is not None:
+            self._verify_payout_amount(provider_data.get("amount"), payout.amount_kobo)
+        if provider_data.get("currency") is not None and str(provider_data["currency"]).upper() != "NGN":
             raise HTTPException(status_code=409, detail="Payout currency does not match NGN.")
 
         task = await self._task_for_update(task_id)
@@ -342,18 +374,32 @@ class PaymentService:
         )
 
     async def list_banks(self) -> list[BankResponse]:
-        try:
-            result = await get_novac_client().get_banks("NG")
-        except NovacError as exc:
-            raise HTTPException(status_code=503, detail="Novac bank list is temporarily unavailable.") from exc
-        data = result.get("data")
-        if result.get("success") is not True or not isinstance(data, list):
-            raise HTTPException(status_code=503, detail="Novac returned an invalid bank list.")
-        return [
-            BankResponse(code=str(item["bank_code"]), name=str(item["bank_name"]))
-            for item in data
-            if isinstance(item, dict) and item.get("bank_code") and item.get("bank_name")
-        ]
+        global _banks_cache
+        now = time.monotonic()
+        if _banks_cache is not None and now - _banks_cache[0] < _BANKS_CACHE_TTL_SECONDS:
+            return _banks_cache[1]
+        async with _banks_cache_lock:
+            now = time.monotonic()
+            if _banks_cache is not None and now - _banks_cache[0] < _BANKS_CACHE_TTL_SECONDS:
+                return _banks_cache[1]
+            try:
+                result = await get_novac_client().get_banks("NG")
+            except NovacError as exc:
+                if _banks_cache is not None:
+                    return _banks_cache[1]
+                raise HTTPException(status_code=503, detail="Novac bank list is temporarily unavailable.") from exc
+            data = result.get("data")
+            if result.get("success") is not True or not isinstance(data, list):
+                if _banks_cache is not None:
+                    return _banks_cache[1]
+                raise HTTPException(status_code=503, detail="Novac returned an invalid bank list.")
+            banks = [
+                BankResponse(code=str(item["bank_code"]), name=str(item["bank_name"]))
+                for item in data
+                if isinstance(item, dict) and item.get("bank_code") and item.get("bank_name")
+            ]
+            _banks_cache = (time.monotonic(), banks)
+            return banks
 
     async def verify_payout(self, task_id: UUID, poster: User) -> TaskPayoutResponse:
         task = await self._task_for_read(task_id)
