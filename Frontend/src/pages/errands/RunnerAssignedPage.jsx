@@ -1,13 +1,13 @@
 import { Check, Lock } from 'lucide-react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
-import AppLayout from '../components/ui/AppLayout.jsx'
-import Avatar from '../components/ui/Avatar.jsx'
-import Button from '../components/ui/Button.jsx'
-import Icon from '../components/ui/Icon.jsx'
-import { findDemoErrand } from '../data/demoErrands.js'
-import { ROUTES, escrowPaymentPath } from '../routes.js'
-import { formatDeadline } from '../utils/formatDeadline.js'
-import { formatNaira } from '../utils/formatNaira.js'
+import AppLayout from '../../components/ui/AppLayout.jsx'
+import Avatar from '../../components/ui/Avatar.jsx'
+import Button from '../../components/ui/Button.jsx'
+import Icon from '../../components/ui/Icon.jsx'
+import { findDemoErrand } from '../../data/demoErrands.js'
+import { ROUTES, escrowPaymentPath } from '../../routes.js'
+import { formatDeadline } from '../../utils/formatDeadline.js'
+import { formatNaira } from '../../utils/formatNaira.js'
 
 /**
  * Runner assigned confirmation screen matching Figma nodes 40:2783 (Amara) and 40:2853 (Tobi),

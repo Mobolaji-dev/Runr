@@ -1,18 +1,20 @@
 import { ArrowLeft, Clock } from 'lucide-react'
-import { Link, useParams } from 'react-router-dom'
-import AppLayout from '../components/ui/AppLayout.jsx'
-import Button from '../components/ui/Button.jsx'
-import Icon from '../components/ui/Icon.jsx'
-import { findDemoErrand } from '../data/demoErrands.js'
-import { ROUTES, runnerTrackPath } from '../routes.js'
-import { formatNaira } from '../utils/formatNaira.js'
+import { Link, useLocation, useParams } from 'react-router-dom'
+import AppLayout from '../../components/ui/AppLayout.jsx'
+import Button from '../../components/ui/Button.jsx'
+import Icon from '../../components/ui/Icon.jsx'
+import { findDemoErrand } from '../../data/demoErrands.js'
+import { ROUTES } from '../../routes.js'
+import { formatNaira } from '../../utils/formatNaira.js'
 
 /**
- * Acceptance sent screen matching Figma node 40:2233 ("Runr · Acceptance sent").
+ * Counteroffer sent screen matching Figma node 40:2284 ("Runr · Counteroffer sent").
  */
-function AcceptanceSentPage() {
+function CounterofferSentPage() {
   const { id } = useParams()
+  const location = useLocation()
   const errand = findDemoErrand(id)
+  const priceKobo = location.state?.priceKobo || errand.price_kobo + 50000
 
   return (
     <AppLayout hideNav className="px-6 pt-3 pb-28">
@@ -51,10 +53,10 @@ function AcceptanceSentPage() {
             <h2 className="text-[16px] leading-[22px] font-bold text-ink">{errand.title}</h2>
             <div className="mt-2.5 flex items-center justify-between gap-3">
               <span className="text-[13px] leading-[19px] font-medium text-muted">
-                Accepted price
+                Your counteroffer
               </span>
               <span className="font-numbers text-[14px] leading-[20px] font-bold text-primary-link">
-                {formatNaira(errand.price_kobo)}
+                {formatNaira(priceKobo)}
               </span>
             </div>
           </div>
@@ -62,15 +64,8 @@ function AcceptanceSentPage() {
       </div>
 
       <div className="fixed inset-x-0 bottom-0 z-20 bg-bg/95 px-6 pt-2 pb-[calc(16px+env(safe-area-inset-bottom))] backdrop-blur-xs">
-        <div className="mx-auto max-w-app space-y-2">
-          <Button to={runnerTrackPath(errand.id)} className="h-[50px] rounded-[13px] text-[15px]">
-            Open runner tracking
-          </Button>
-          <Button
-            variant="secondary"
-            to={ROUTES.BROWSE}
-            className="h-[46px] min-h-[46px] rounded-[13px] border-line text-[14px]"
-          >
+        <div className="mx-auto max-w-app">
+          <Button to={ROUTES.BROWSE} className="h-[50px] rounded-[13px] text-[15px]">
             Back to errands
           </Button>
         </div>
@@ -79,4 +74,4 @@ function AcceptanceSentPage() {
   )
 }
 
-export default AcceptanceSentPage
+export default CounterofferSentPage

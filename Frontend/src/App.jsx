@@ -3,48 +3,40 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import RequireAuth from './components/auth/RequireAuth.jsx'
 import SignupFlowProvider from './components/onboarding/SignupFlowProvider.jsx'
 import PageTransition from './components/ui/PageTransition.jsx'
-import Skeleton from './components/ui/Skeleton.jsx'
 import ToastProvider from './components/ui/ToastProvider.jsx'
+import IntroPage from './pages/auth/IntroPage.jsx'
+import LoginPage from './pages/auth/LoginPage.jsx'
+import WelcomePage from './pages/auth/WelcomePage.jsx'
 import { ROUTES } from './routes.js'
 
-const IntroPage = lazy(() => import('./pages/IntroPage.jsx'))
-const LoginPage = lazy(() => import('./pages/LoginPage.jsx'))
-const WelcomePage = lazy(() => import('./pages/WelcomePage.jsx'))
-const HomePage = lazy(() => import('./pages/HomePage.jsx'))
-const BrowsePage = lazy(() => import('./pages/BrowsePage.jsx'))
-const GuestMarketplacePreview = lazy(() => import('./pages/GuestMarketplacePreview.jsx'))
-const ProfilePage = lazy(() => import('./pages/ProfilePage.jsx'))
-const MyErrandsPage = lazy(() => import('./pages/MyErrandsPage.jsx'))
-const PostErrandPage = lazy(() => import('./pages/PostErrandPage.jsx'))
-const ErrandDetailPage = lazy(() => import('./pages/ErrandDetailPage.jsx'))
-const ErrandOffersPage = lazy(() => import('./pages/ErrandOffersPage.jsx'))
-const CounterofferPage = lazy(() => import('./pages/CounterofferPage.jsx'))
-const ConfirmCounterofferPage = lazy(() => import('./pages/ConfirmCounterofferPage.jsx'))
-const CounterofferSentPage = lazy(() => import('./pages/CounterofferSentPage.jsx'))
-const AcceptanceSentPage = lazy(() => import('./pages/AcceptanceSentPage.jsx'))
-const RunnerAssignedPage = lazy(() => import('./pages/RunnerAssignedPage.jsx'))
-const EscrowPaymentPage = lazy(() => import('./pages/EscrowPaymentPage.jsx'))
-const ErrandTrackingPage = lazy(() => import('./pages/ErrandTrackingPage.jsx'))
-const RunnerTrackingPage = lazy(() => import('./pages/RunnerTrackingPage.jsx'))
-const PayoutAccountPage = lazy(() => import('./pages/PayoutAccountPage.jsx'))
+const HomePage = lazy(() => import('./pages/dashboard/HomePage.jsx'))
+const BrowsePage = lazy(() => import('./pages/dashboard/BrowsePage.jsx'))
+const GuestMarketplacePreview = lazy(() => import('./pages/dashboard/GuestMarketplacePreview.jsx'))
+const ProfilePage = lazy(() => import('./pages/account/ProfilePage.jsx'))
+const PayoutAccountPage = lazy(() => import('./pages/account/PayoutAccountPage.jsx'))
+const MyErrandsPage = lazy(() => import('./pages/errands/MyErrandsPage.jsx'))
+const PostErrandPage = lazy(() => import('./pages/errands/PostErrandPage.jsx'))
+const ErrandDetailPage = lazy(() => import('./pages/errands/ErrandDetailPage.jsx'))
+const ErrandOffersPage = lazy(() => import('./pages/errands/ErrandOffersPage.jsx'))
+const CounterofferPage = lazy(() => import('./pages/errands/CounterofferPage.jsx'))
+const ConfirmCounterofferPage = lazy(() => import('./pages/errands/ConfirmCounterofferPage.jsx'))
+const CounterofferSentPage = lazy(() => import('./pages/errands/CounterofferSentPage.jsx'))
+const AcceptanceSentPage = lazy(() => import('./pages/errands/AcceptanceSentPage.jsx'))
+const RunnerAssignedPage = lazy(() => import('./pages/errands/RunnerAssignedPage.jsx'))
+const EscrowPaymentPage = lazy(() => import('./pages/errands/EscrowPaymentPage.jsx'))
+const ErrandTrackingPage = lazy(() => import('./pages/errands/ErrandTrackingPage.jsx'))
+const RunnerTrackingPage = lazy(() => import('./pages/errands/RunnerTrackingPage.jsx'))
 const SignupEmailPage = lazy(() => import('./pages/signup/SignupEmailPage.jsx'))
 const SignupPasswordPage = lazy(() => import('./pages/signup/SignupPasswordPage.jsx'))
 const SignupNamePage = lazy(() => import('./pages/signup/SignupNamePage.jsx'))
 const SignupPhonePage = lazy(() => import('./pages/signup/SignupPhonePage.jsx'))
 
 const ComponentGalleryPage = import.meta.env.DEV
-  ? lazy(() => import('./pages/ComponentGalleryPage.jsx'))
+  ? lazy(() => import('./pages/dev/ComponentGalleryPage.jsx'))
   : null
 
 function RouteFallback() {
-  return (
-    <div className="mx-auto min-h-dvh w-full max-w-app px-4 py-6">
-      <div className="space-y-4">
-        <Skeleton className="h-8 w-48 rounded-sm" />
-        <Skeleton className="h-24 w-full rounded-md" />
-      </div>
-    </div>
-  )
+  return <div className="min-h-dvh bg-bg" aria-hidden="true" />
 }
 
 function App() {

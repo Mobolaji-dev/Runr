@@ -1,14 +1,14 @@
 import { useEffect, useState } from 'react'
 import { Navigate, useLocation, useNavigate } from 'react-router-dom'
-import { getCurrentSessionUser } from '../api/authApi.js'
-import { startDashboardPrefetch } from '../api/dashboardPrefetch.js'
-import QuoteCarousel from '../components/onboarding/QuoteCarousel.jsx'
-import LogoWordmark from '../components/ui/LogoWordmark.jsx'
-import { COMRADE_PREFIX } from '../content/greetings.js'
-import { STREET_WISDOM_QUOTES } from '../content/streetWisdom.js'
-import { ROUTES } from '../routes.js'
-import { hasToken } from '../utils/authToken.js'
-import { getShortDisplayName } from '../utils/displayName.js'
+import { getCurrentSessionUser } from '../../api/authApi.js'
+import { startDashboardPrefetch } from '../../api/dashboardPrefetch.js'
+import QuoteCarousel from '../../components/onboarding/QuoteCarousel.jsx'
+import LogoWordmark from '../../components/ui/LogoWordmark.jsx'
+import { COMRADE_PREFIX } from '../../content/greetings.js'
+import { STREET_WISDOM_QUOTES } from '../../content/streetWisdom.js'
+import { ROUTES } from '../../routes.js'
+import { hasToken } from '../../utils/authToken.js'
+import { getShortDisplayName } from '../../utils/displayName.js'
 
 const MIN_WELCOME_MS = 3400
 const COMPLETE_HOLD_MS = 500

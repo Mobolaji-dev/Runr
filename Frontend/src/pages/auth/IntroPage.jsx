@@ -1,20 +1,20 @@
 import { useEffect, useRef, useState } from 'react'
 import { ArrowRight, Check, ChevronLeft, Eye, EyeOff, Loader2 } from 'lucide-react'
 import { Link, Navigate } from 'react-router-dom'
-import campusHero from '../assets/images/campus-hero.jpg'
-import DesktopShowcasePanel from '../components/onboarding/DesktopShowcasePanel.jsx'
-import PasswordRules from '../components/onboarding/PasswordRules.jsx'
-import Button from '../components/ui/Button.jsx'
-import Icon from '../components/ui/Icon.jsx'
-import LogoWordmark from '../components/ui/LogoWordmark.jsx'
-import { useSignup } from '../hooks/useSignup.js'
-import { useSignupFlow } from '../hooks/useSignupFlow.js'
-import { ROUTES } from '../routes.js'
-import { hasToken } from '../utils/authToken.js'
-import { normalizeNigerianPhone } from '../utils/normalizeNigerianPhone.js'
-import { validateEmail } from '../utils/validateEmail.js'
-import { validateFullName } from '../utils/validateFullName.js'
-import { validatePassword } from '../utils/validatePassword.js'
+import campusHero from '../../assets/images/campus-hero.jpg'
+import DesktopShowcasePanel from '../../components/onboarding/DesktopShowcasePanel.jsx'
+import PasswordRules from '../../components/onboarding/PasswordRules.jsx'
+import Button from '../../components/ui/Button.jsx'
+import Icon from '../../components/ui/Icon.jsx'
+import LogoWordmark from '../../components/ui/LogoWordmark.jsx'
+import { useSignup } from '../../hooks/useSignup.js'
+import { useSignupFlow } from '../../hooks/useSignupFlow.js'
+import { ROUTES } from '../../routes.js'
+import { hasToken } from '../../utils/authToken.js'
+import { normalizeNigerianPhone } from '../../utils/normalizeNigerianPhone.js'
+import { validateEmail } from '../../utils/validateEmail.js'
+import { validateFullName } from '../../utils/validateFullName.js'
+import { validatePassword } from '../../utils/validatePassword.js'
 
 const STEP_COPY = {
   email: {
@@ -169,37 +169,37 @@ function IntroPage() {
 
   return (
     <div className="min-h-dvh bg-surface text-ink">
-      {/* Mobile layout (< lg) — matches Figma node 4:2 ("Runr intro") */}
-      <div className="mx-auto flex min-h-dvh w-full max-w-app flex-col bg-surface lg:hidden">
-        <div className="relative min-h-[58dvh] flex-1 overflow-hidden bg-sunken">
+      {/* Mobile layout (< lg) — straight-edged hero image fitted cleanly inside every mobile screen */}
+      <div className="mx-auto flex h-dvh max-h-dvh w-full max-w-app flex-col overflow-hidden bg-surface lg:hidden">
+        <div className="relative h-[44dvh] min-h-[210px] max-h-[360px] w-full shrink-0 overflow-hidden bg-sunken">
           <img
             src={campusHero}
-            width={780}
-            height={1040}
+            width={960}
+            height={720}
             decoding="async"
             fetchPriority="high"
-            alt="A student walking across campus carrying a parcel"
-            className="h-full w-full object-cover object-top"
+            alt="A smiling student walking across campus carrying a parcel and coffee"
+            className="h-full w-full object-cover object-[center_22%]"
           />
 
           <div
             aria-hidden="true"
-            className="bg-scrim-top pointer-events-none absolute inset-x-0 top-0 h-[172px]"
+            className="bg-scrim-top pointer-events-none absolute inset-x-0 top-0 h-[120px]"
           />
 
-          <div className="absolute inset-x-0 top-0 px-6 pt-6">
+          <div className="absolute inset-x-0 top-0 px-6 pt-5">
             <LogoWordmark tone="light" size="hero" />
           </div>
         </div>
 
-        <main className="bg-surface px-6 pt-7 pb-[calc(var(--space-6)+env(safe-area-inset-bottom))] text-center">
-          <h1 className="font-body text-hero text-ink">
+        <main className="flex flex-1 flex-col justify-center bg-surface px-6 pt-4 pb-[calc(var(--space-5)+env(safe-area-inset-bottom))] text-center">
+          <h1 className="font-bricolage text-[38px] leading-[42px] font-extrabold tracking-[-1.2px] text-ink">
             Run <span className="text-primary-link">errands</span>.
             <br />
             At a tap.
           </h1>
 
-          <p className="mx-auto mt-3 max-w-[280px] text-small leading-[21px] text-muted">
+          <p className="mx-auto mt-2.5 max-w-[280px] text-small leading-[21px] text-muted">
             Get things done on campus, or earn by running errands for other students.
           </p>
 
