@@ -47,6 +47,11 @@ Figma makes offer selection and counteroffers visible flows, while PRD v2 descri
 | POST | `/auth/signup` | Requires full name, email, phone, and password; sends credentials to Supabase Auth, stores the Runr profile, and returns `{ token, user }`. |
 | POST | `/auth/login` | Delegates password verification and token issuance to Supabase Auth; invalid credentials share one response. |
 | GET | `/me` | Validates the bearer access token with Supabase Auth and returns the authenticated user's Runr profile. |
+| GET | `/config` | Returns configured fee and price limits, category values, and an empty campus-spot list until campus locations are supplied. |
+| POST | `/tasks` | Stores a private `PENDING_PAYMENT` draft and returns `payment: null`; checkout and payout-account gating are deferred. |
+| GET | `/tasks` | Public feed for paid, open, unexpired tasks; excludes the signed-in user's own tasks. It will remain empty until payment confirmation is implemented. |
+| GET | `/tasks/{task_id}` | Authenticated poster can read their draft; other users can read only an `OPEN` task. |
+| GET | `/me/tasks` | Lists the signed-in user's posted task summaries, including payment-pending drafts. |
 
 Shared database configuration/session setup, the `{ error: { code, message, fields? } }` envelope, and the initial profile-table migration are also in place. Email/phone verification remain follow-up work; signup currently issues an access token immediately as the Figma contract specifies and therefore requires Supabase email confirmation to be disabled.
 

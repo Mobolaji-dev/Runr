@@ -16,18 +16,26 @@ bearer_scheme = HTTPBearer(auto_error=False)
 DatabaseSession = Annotated[AsyncSession, Depends(get_db_session)]
 
 
-async def get_current_user(
+async def get_optional_current_user(
     session: DatabaseSession,
     credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(bearer_scheme)],
-) -> User:
+) -> User | None:
     if credentials is None:
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Authentication is required.")
+        return None
     auth_user = await SupabaseAuthProvider().get_user(credentials.credentials)
     try:
         user_id = UUID(auth_user["id"])
     except (ValueError, KeyError) as exc:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Your session is invalid or expired.") from exc
     return await AuthService(session).get_user(user_id)
+
+
+async def get_current_user(
+    current_user: Annotated[User | None, Depends(get_optional_current_user)],
+) -> User:
+    if current_user is None:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Authentication is required.")
+    return current_user
 
 
 @router.post("/auth/signup", response_model=AuthResponse, status_code=status.HTTP_201_CREATED)

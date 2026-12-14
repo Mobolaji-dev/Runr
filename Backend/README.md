@@ -33,7 +33,7 @@ python -m pip install -r requirements-dev.txt
 test -f .env || cp .env.example .env
 ```
 
-The current backend foundation exposes `/health`, `/auth/signup`, `/auth/login`, and `/me`. Supabase Auth owns credentials, password security, and access tokens; Runr stores the application profile. Signup requires `full_name`, `email`, `phone`, and `password`; phone number punctuation is normalized, while an international `+` prefix is preserved when supplied. The first database migration creates the profile table.
+The current backend foundation exposes `/health`, authentication, `/me`, `/config`, and the first task-draft/feed/detail routes. Supabase Auth owns credentials, password security, and access tokens; Runr stores the application profile. Signup requires `full_name`, `email`, `phone`, and `password`; phone number punctuation is normalized, while an international `+` prefix is preserved when supplied. Database migrations create the profile and task tables.
 
 Frontend request and response shapes for the implemented authentication endpoints are in [`contracts/`](contracts/README.md).
 

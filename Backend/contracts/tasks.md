@@ -8,7 +8,7 @@ This contract follows the Runr PRD v2 and Screen Specification. Task routes use 
 
 ## `GET /tasks`
 
-Returns open, paid errands for the feed. The guest preview permits read-only browsing without a token; signed-in users may also browse. An authenticated poster's own errands are excluded. Do not return phone numbers or other private account data in feed cards.
+Returns open, paid errands for the feed. The guest preview permits read-only browsing without a token; signed-in users may also browse. An authenticated poster's own errands are excluded. Do not return phone numbers or other private account data in feed cards. The current backend returns only tasks with status `OPEN` and a future deadline.
 
 ### Query parameters
 
@@ -31,6 +31,7 @@ Returns open, paid errands for the feed. The guest preview permits read-only bro
       "price_kobo": 200000,
       "meeting_point": "Main library entrance",
       "deadline": "2026-12-15T15:00:00Z",
+      "status": "OPEN",
       "poster": { "id": "<uuid>", "full_name": "Ada Okafor", "is_verified_student": false },
       "created_at": "2026-12-14T08:00:00Z"
     }
@@ -41,7 +42,7 @@ Returns open, paid errands for the feed. The guest preview permits read-only bro
 
 ## `POST /tasks`
 
-Creates an errand in `PENDING_PAYMENT`. A payout account is required before posting. The task is not visible in the feed until the backend confirms payment through the Novac webhook or a provider verification call.
+Creates a private task draft in `PENDING_PAYMENT`. The current slice does not yet require a payout account or start checkout; those checks will be added with the payout and payment work. The task is not visible in the feed until the backend confirms payment through a Novac webhook or provider verification call.
 
 ### Request
 
@@ -74,21 +75,28 @@ All fields are required. `title` is 3–80 characters; `description` is 10–500
     "meeting_point": "Main library entrance",
     "deadline": "2026-12-15T15:00:00Z",
     "status": "PENDING_PAYMENT",
-    "created_at": "2026-12-14T08:00:00Z"
+    "created_at": "2026-12-14T08:00:00Z",
+    "poster": { "id": "<uuid>", "full_name": "Ada Okafor", "is_verified_student": false },
+    "runner": null,
+    "your_role": "POSTER",
+    "allowed_actions": [],
+    "counterparty_phone": null,
+    "accepted_at": null,
+    "submitted_at": null,
+    "completed_at": null,
+    "auto_release_at": null,
+    "payout_status": null,
+    "payment": null
   },
-  "payment": {
-    "checkout_url": "<hosted-checkout-url>",
-    "reference": "<payment-reference>",
-    "expires_at": "2026-12-14T08:30:00Z"
-  }
+  "payment": null
 }
 ```
 
-The checkout fields depend on the Novac integration. Until its supported checkout and verification flow is confirmed, the frontend should handle the shape above as the target contract, not assume that a successful redirect means payment succeeded.
+The current backend creates a private `PENDING_PAYMENT` draft and returns `payment: null`. This slice has no checkout integration yet; the payment object will be populated once the Novac flow is implemented. A draft is not published or marked paid, and it cannot be accepted. While it is a draft, `allowed_actions` is empty. The payout-account gate will be applied when the money flow is connected.
 
 ## `GET /tasks/{task_id}`
 
-Returns a task detail for a signed-in user or a public task that is safe to browse. The `Task` object includes the task fields, `fee_kobo`, `runner_receives_kobo`, public `poster` and optional `runner`, `your_role` (`POSTER`, `RUNNER`, or `VIEWER`), `allowed_actions`, timestamps, and `payout_status`. Include `counterparty_phone` only for the poster or assigned runner while status is `ACCEPTED`, `SUBMITTED`, or `DISPUTED`. For the poster only, include `payment: { checkout_url, reference, expires_at }` while `PENDING_PAYMENT`.
+Requires a bearer token. The owner can load a private `PENDING_PAYMENT` draft; another signed-in user can load only an `OPEN` task. The `Task` object includes the task fields, `fee_kobo`, `runner_receives_kobo`, public `poster` and optional `runner`, `your_role` (`POSTER`, `RUNNER`, or `VIEWER`), `allowed_actions`, timestamps, and `payout_status`. Include `counterparty_phone` only for the poster or assigned runner while status is `ACCEPTED`, `SUBMITTED`, or `DISPUTED`. `payment` is currently `null` while checkout work is deferred.
 
 ### Success — `200 OK`
 
@@ -104,24 +112,30 @@ Returns a task detail for a signed-in user or a public task that is safe to brow
   "meeting_point": "Main library entrance",
   "deadline": "2026-12-15T15:00:00Z",
   "status": "OPEN",
+  "created_at": "2026-12-14T08:00:00Z",
   "poster": { "id": "<uuid>", "full_name": "Ada Okafor", "is_verified_student": false },
   "runner": null,
   "your_role": "VIEWER",
-  "allowed_actions": ["ACCEPT"],
+  "allowed_actions": [],
   "counterparty_phone": null,
   "accepted_at": null,
   "submitted_at": null,
   "completed_at": null,
   "auto_release_at": null,
-  "payout_status": null
+  "payout_status": null,
+  "payment": null
 }
 ```
 
-The server determines `your_role` and `allowed_actions`; the frontend should render only the actions returned by the API.
+The server determines `your_role` and `allowed_actions`; the frontend should render only the actions returned by the API. In the current task slice, `allowed_actions` is empty because accept/submit/confirm/cancel routes are still to be implemented.
+
+## `GET /me/tasks`
+
+Requires a bearer token and returns the signed-in user's posted tasks, including private `PENDING_PAYMENT` drafts. The current implementation accepts `limit` (default 20, maximum 50) and returns `{ "items": TaskCard[], "next_cursor": null }`. Runner tasks and cursor pagination will be added with the assignment flow.
 
 ## Task actions
 
-All task actions require a bearer token. They return the updated `Task` object (`200 OK`) unless stated otherwise. Action authorization and allowed state transitions are enforced by the server.
+These are the target task actions from the Screen Specification. They require a bearer token and return the updated `Task` object (`200 OK`) unless stated otherwise. Accept, submit, confirm, cancel, and payout retry are not implemented in the current task slice; the `allowed_actions` list is empty until those state transitions are available.
 
 | Method and path | Allowed caller / state | Effect |
 | --- | --- | --- |
