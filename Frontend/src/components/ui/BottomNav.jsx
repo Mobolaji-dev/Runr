@@ -37,7 +37,7 @@ function BottomNav() {
   return (
     <nav
       aria-label="Main"
-      className="fixed inset-x-0 bottom-0 z-30 px-4 pb-[calc(14px+env(safe-area-inset-bottom))]"
+      className="fixed inset-x-0 bottom-0 z-30 px-4 pb-[calc(14px+env(safe-area-inset-bottom))] lg:hidden"
     >
       <ul
         className={`mx-auto grid h-[64px] w-full max-w-app items-center rounded-[25px] bg-on-primary-surface px-1.5 py-1 text-on-inverse shadow-chrome ${

@@ -16,6 +16,7 @@ import { errandDetailPath, ROUTES } from '../routes.js'
 import { getCategoryLabel } from '../utils/categoryLabels.js'
 import { formatDeadline } from '../utils/formatDeadline.js'
 import { formatNaira } from '../utils/formatNaira.js'
+import { getShortDisplayName } from '../utils/displayName.js'
 import { getFirstName } from '../utils/getFirstName.js'
 import { getStoredUser } from '../utils/authToken.js'
 
@@ -46,11 +47,13 @@ function HomePage() {
     window.addEventListener('storage', syncMode)
     window.addEventListener('runr-rating-change', syncRatings)
     window.addEventListener('runr-payout-change', syncPayout)
+    window.addEventListener('runr-profile-change', syncRatings)
     return () => {
       window.removeEventListener('runr-mode-change', syncMode)
       window.removeEventListener('storage', syncMode)
       window.removeEventListener('runr-rating-change', syncRatings)
       window.removeEventListener('runr-payout-change', syncPayout)
+      window.removeEventListener('runr-profile-change', syncRatings)
     }
   }, [])
 
@@ -73,16 +76,16 @@ function HomePage() {
 
   const storedUser = getStoredUser()
   const name = data?.user?.full_name || storedUser?.full_name || ''
-  const firstName = getFirstName(name, 'Comrade')
+  const firstName = getShortDisplayName(name, 'Comrade')
   const isRunning = (previewMode || data?.user?.current_mode) === 'RUNNING'
 
   return (
-    <AppLayout className="px-6 pt-4">
+    <AppLayout wide className="px-6 pt-4">
       <div className="space-y-6">
         <header className="flex items-center justify-between gap-4 pt-1">
           <div className="min-w-0">
             <p className="text-[15px] leading-[20px] font-medium text-muted">Welcome,</p>
-            <h1 className="font-bricolage mt-0.5 break-words text-[34px] leading-[38px] font-extrabold tracking-[-1.2px] text-ink">
+            <h1 className="font-bricolage mt-0.5 break-words text-[34px] leading-[38px] font-extrabold tracking-[-1.2px] text-ink lg:text-[38px] lg:leading-[42px]">
               Comrade {firstName}
             </h1>
             {data?.user?.is_verified_student && (
@@ -98,7 +101,7 @@ function HomePage() {
           <Link
             to={ROUTES.PROFILE}
             aria-label={`Open profile for ${firstName}`}
-            className="shrink-0 rounded-pill focus-visible:outline-2 focus-visible:outline-primary-link"
+            className="shrink-0 rounded-pill focus-visible:outline-2 focus-visible:outline-primary-link lg:hidden"
           >
             <Avatar name={name} size="lg" alt="" className="h-[52px] w-[52px] bg-tint-green" />
           </Link>
@@ -107,7 +110,8 @@ function HomePage() {
         {hasError ? (
           <ErrorState kind="serverError" onAction={() => setAttempt((count) => count + 1)} />
         ) : (
-          <>
+          <div className="space-y-6 lg:grid lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start lg:gap-7 lg:space-y-0">
+            <div className="space-y-6 lg:order-2">
             <section aria-labelledby="nearby-runners-heading" className="space-y-2.5">
               <div className="flex items-center justify-between gap-3">
                 <h2
@@ -185,7 +189,9 @@ function HomePage() {
                 </p>
               </div>
             </section>
+            </div>
 
+            <div className="space-y-6 lg:order-1">
             <section aria-labelledby="campus-errands-heading" className="space-y-2.5">
               <div className="flex items-center justify-between gap-3">
                 <h2
@@ -216,15 +222,15 @@ function HomePage() {
                   ))}
                 </div>
               ) : data.latest_open.length ? (
-                <ul className="grid grid-cols-2 gap-2.5">
-                  {data.latest_open.slice(0, 2).map((errand) => {
+                <ul className="grid grid-cols-2 gap-2.5 lg:gap-3.5">
+                  {data.latest_open.slice(0, 4).map((errand, index) => {
                     const deadline = formatDeadline(errand.deadline)
                       .replace(/^Due /, '')
                       .replace(':00 ', ' ')
                     const posterName = errand.poster?.full_name || 'Ayo A.'
                     const senderRating = getSenderRating(posterName)
                     return (
-                      <li key={errand.id}>
+                      <li key={errand.id} className={index >= 2 ? 'hidden lg:block' : ''}>
                         <Link
                           to={errandDetailPath(errand.id)}
                           className="flex h-full min-h-[208px] flex-col overflow-hidden rounded-[18px] border border-line bg-surface transition-colors hover:border-primary-link focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
@@ -352,7 +358,8 @@ function HomePage() {
                 })}
               </section>
             )}
-          </>
+            </div>
+          </div>
         )}
       </div>
     </AppLayout>

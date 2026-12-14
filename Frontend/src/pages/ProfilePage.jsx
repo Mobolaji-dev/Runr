@@ -1,13 +1,18 @@
 import { useEffect, useState } from 'react'
-import { ChevronLeft, ChevronRight, Smile } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Pencil, Smile } from 'lucide-react'
 import { Link, useNavigate } from 'react-router-dom'
+import AppLayout from '../components/ui/AppLayout.jsx'
 import Avatar from '../components/ui/Avatar.jsx'
 import Button from '../components/ui/Button.jsx'
 import Icon from '../components/ui/Icon.jsx'
 import { getCurrentSessionUser } from '../api/authApi.js'
 import { getSavedPayoutAccount } from '../api/payoutApi.js'
 import { ROUTES } from '../routes.js'
-import { getFirstName } from '../utils/getFirstName.js'
+import {
+  getNamePartSuggestions,
+  getShortDisplayName,
+  saveDisplayName,
+} from '../utils/displayName.js'
 import { hasToken, logout } from '../utils/authToken.js'
 
 function ProfilePage() {
@@ -74,17 +79,42 @@ function SignedInProfilePage() {
     }
   })
   const [savedPayout, setSavedPayout] = useState(() => getSavedPayoutAccount())
+  const [displayName, setDisplayName] = useState(() =>
+    getShortDisplayName(user.full_name, 'Comrade'),
+  )
+  const [isEditingName, setIsEditingName] = useState(false)
+  const [draftName, setDraftName] = useState('')
 
   useEffect(() => {
     function syncPayout() {
       setSavedPayout(getSavedPayoutAccount())
     }
+    function syncProfile() {
+      setDisplayName(getShortDisplayName(user.full_name, 'Comrade'))
+    }
     window.addEventListener('runr-payout-change', syncPayout)
-    return () => window.removeEventListener('runr-payout-change', syncPayout)
-  }, [])
+    window.addEventListener('runr-profile-change', syncProfile)
+    return () => {
+      window.removeEventListener('runr-payout-change', syncPayout)
+      window.removeEventListener('runr-profile-change', syncProfile)
+    }
+  }, [user.full_name])
 
   const isRunning = mode === 'RUNNING'
-  const firstName = getFirstName(user.full_name, 'Comrade')
+  const firstName = displayName
+  const nameSuggestions = getNamePartSuggestions(user.full_name)
+
+  function handleOpenNameEdit() {
+    setDraftName(displayName)
+    setIsEditingName(true)
+  }
+
+  function handleSaveDisplayName(event) {
+    event.preventDefault()
+    saveDisplayName(draftName)
+    setDisplayName(getShortDisplayName(user.full_name, 'Comrade'))
+    setIsEditingName(false)
+  }
   const maskedPhone =
     typeof user.phone === 'string' && user.phone.length >= 4
       ? `${user.phone.slice(0, 4)} ••• ••• ${user.phone.slice(-4)}`
@@ -110,18 +140,21 @@ function SignedInProfilePage() {
   }
 
   return (
-    <div className="min-h-dvh bg-surface text-ink">
-      <div className="mx-auto flex min-h-dvh w-full max-w-app flex-col px-6 pt-4 pb-[calc(var(--space-6)+env(safe-area-inset-bottom))]">
-        <header className="relative flex h-[56px] items-center justify-center">
-          <Link
-            to={ROUTES.HOME}
-            aria-label="Back to Market"
-            className="absolute left-0 inline-flex h-12 w-12 items-center justify-center rounded-sm text-ink hover:bg-bg"
-          >
-            <Icon icon={ChevronLeft} />
-          </Link>
-          <h1 className="text-body font-bold text-ink">Profile</h1>
-        </header>
+    <AppLayout hideNav className="px-0 pt-0 pb-0 lg:px-8 lg:pt-8 lg:pb-12">
+      <div className="min-h-dvh bg-surface text-ink lg:min-h-0 lg:rounded-[22px] lg:border lg:border-line lg:shadow-[0_10px_30px_rgba(11,22,17,0.04)]">
+        <div className="mx-auto flex min-h-dvh w-full max-w-app flex-col px-6 pt-4 pb-[calc(var(--space-6)+env(safe-area-inset-bottom))] lg:min-h-0 lg:max-w-none lg:px-8 lg:py-7">
+          <header className="relative flex h-[56px] items-center justify-center lg:h-auto lg:justify-start">
+            <Link
+              to={ROUTES.HOME}
+              aria-label="Back to Market"
+              className="absolute left-0 inline-flex h-12 w-12 items-center justify-center rounded-sm text-ink hover:bg-bg lg:hidden"
+            >
+              <Icon icon={ChevronLeft} />
+            </Link>
+            <h1 className="text-body font-bold text-ink lg:font-bricolage lg:text-[26px] lg:leading-[30px] lg:font-extrabold lg:tracking-[-0.8px]">
+              Profile
+            </h1>
+          </header>
 
         <main className="flex flex-1 flex-col pt-6">
           <div className="flex items-center gap-4">
@@ -131,10 +164,22 @@ function SignedInProfilePage() {
               alt={`Profile for ${firstName}`}
               className="h-20 w-20 bg-primary-tint"
             />
-            <div className="min-w-0">
-              <h2 className="font-bricolage break-words text-[30px] leading-[34px] font-extrabold tracking-[-0.8px] text-ink">
-                Comrade {firstName}
-              </h2>
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center gap-2">
+                <h2 className="font-bricolage break-words text-[30px] leading-[34px] font-extrabold tracking-[-0.8px] text-ink">
+                  Comrade {firstName}
+                </h2>
+                {!isEditingName && (
+                  <button
+                    type="button"
+                    onClick={handleOpenNameEdit}
+                    aria-label="Edit dashboard display name"
+                    className="inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full bg-bg text-muted transition-colors hover:bg-primary-tint hover:text-primary-link focus-visible:outline-2 focus-visible:outline-primary-link"
+                  >
+                    <Icon icon={Pencil} size={14} strokeWidth={2.2} />
+                  </button>
+                )}
+              </div>
               {user.is_verified_student && (
                 <p className="mt-1 text-[13px] leading-[18px] font-medium text-primary-link">
                   Verified student
@@ -142,6 +187,61 @@ function SignedInProfilePage() {
               )}
             </div>
           </div>
+
+          {isEditingName && (
+            <form
+              onSubmit={handleSaveDisplayName}
+              className="runr-pop-in mt-4 space-y-3 rounded-[16px] border border-line bg-bg p-3.5"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <label htmlFor="profile-display-name" className="text-[12.5px] font-bold text-ink">
+                  Dashboard display name
+                </label>
+                <span className="font-numbers text-[11px] font-medium text-muted">
+                  {draftName.trim().length}/14
+                </span>
+              </div>
+              <input
+                id="profile-display-name"
+                type="text"
+                maxLength={14}
+                value={draftName}
+                onChange={(event) => setDraftName(event.target.value)}
+                placeholder="Short name (e.g. Chidi)"
+                className="h-11 w-full rounded-[10px] border border-line bg-surface px-3 text-[14px] font-bold text-ink focus:border-primary-link focus:outline-none"
+              />
+              {nameSuggestions.length > 1 && (
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="text-[11px] font-medium text-muted">Pick from your name:</span>
+                  {nameSuggestions.map((part) => (
+                    <button
+                      key={part}
+                      type="button"
+                      onClick={() => setDraftName(part.slice(0, 14))}
+                      className="cursor-pointer rounded-pill border border-line bg-surface px-2.5 py-0.5 text-[11.5px] font-bold text-ink transition-colors hover:border-primary-link hover:bg-primary-tint hover:text-primary-link"
+                    >
+                      {part}
+                    </button>
+                  ))}
+                </div>
+              )}
+              <div className="flex items-center justify-end gap-2 pt-1">
+                <button
+                  type="button"
+                  onClick={() => setIsEditingName(false)}
+                  className="cursor-pointer rounded-[9px] px-3 py-1.5 text-[12.5px] font-bold text-muted hover:text-ink"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="cursor-pointer rounded-[9px] bg-primary px-3.5 py-1.5 text-[12.5px] font-bold text-on-primary hover:bg-primary-pressed"
+                >
+                  Save name
+                </button>
+              </div>
+            </form>
+          )}
 
           <section className="mt-7 space-y-2.5" aria-labelledby="mode-heading">
             <h3 id="mode-heading" className="text-heading font-bold text-ink">
@@ -235,8 +335,9 @@ function SignedInProfilePage() {
             </Button>
           </div>
         </main>
+        </div>
       </div>
-    </div>
+    </AppLayout>
   )
 }
 

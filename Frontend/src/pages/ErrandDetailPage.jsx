@@ -74,7 +74,7 @@ function ErrandDetailPage() {
   const senderRating = getSenderRating(posterName)
 
   return (
-    <AppLayout hideNav className="px-6 pt-3 pb-40">
+    <AppLayout hideNav className="px-6 pt-3 pb-40 lg:pb-12">
       <div className="space-y-4">
         <header className="flex h-[44px] items-center justify-between gap-2">
           <button
@@ -217,8 +217,8 @@ function ErrandDetailPage() {
       </div>
 
       {isSignedIn && isRunning && (
-        <div className="fixed inset-x-0 bottom-0 z-20 bg-bg/95 px-6 pt-2 pb-[calc(16px+env(safe-area-inset-bottom))] backdrop-blur-xs">
-          <div className="mx-auto max-w-app space-y-2">
+        <div className="fixed inset-x-0 bottom-0 z-20 bg-bg/95 px-6 pt-2 pb-[calc(16px+env(safe-area-inset-bottom))] backdrop-blur-xs lg:static lg:mt-5 lg:bg-transparent lg:px-0 lg:pt-0 lg:pb-0 lg:backdrop-blur-none">
+          <div className="mx-auto max-w-app space-y-2 lg:grid lg:max-w-none lg:grid-cols-2 lg:gap-3 lg:space-y-0">
             <Button
               type="button"
               onClick={() => handleRunnerAction(`/errands/${errand.id}/accepted`)}
