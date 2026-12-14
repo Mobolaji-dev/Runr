@@ -5,6 +5,7 @@ This folder contains the agreed HTTP request and response shapes for frontend in
 ## Contracts
 
 - [Authentication](auth.md) — signup, login, current user, validation, and error responses.
+- [Errands and tasks](tasks.md) — configuration, feed, task detail, posting, and task actions.
 
 ## Shared conventions
 
