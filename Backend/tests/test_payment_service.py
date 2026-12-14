@@ -18,6 +18,7 @@ from app.models.task import (
 from app.models.user import User
 from app.services.payment_service import PaymentService
 from app.schemas.tasks import SetRunnerPayoutAccountRequest
+from app.providers.novac.client import NovacError, NovacRejected
 
 
 def test_payment_amount_is_compared_in_naira_after_kobo_conversion() -> None:
@@ -102,6 +103,29 @@ async def test_successful_novac_payment_opens_task_and_records_balanced_hold(
     assert isinstance(journal, LedgerTransaction)
     assert sum(entry.amount_kobo for entry in journal.entries if entry.direction.value == "DEBIT") == 20_000
     assert sum(entry.amount_kobo for entry in journal.entries if entry.direction.value == "CREDIT") == 20_000
+
+
+@pytest.mark.asyncio
+async def test_duplicate_successful_payment_verification_is_idempotent(monkeypatch: pytest.MonkeyPatch) -> None:
+    task, poster = make_payment_task(TaskStatus.OPEN)
+    payment = TaskPayment(
+        id=uuid4(), task_id=task.id, transaction_reference="RUNR0123456789abcdef0123456789abcdef",
+        amount_kobo=20_000, status=PaymentStatus.SUCCESSFUL, checkout_url="https://checkout.example",
+    )
+    session = FakeSession(payment)
+
+    async def get_task(_service: PaymentService, _task_id: object) -> Task:
+        return task
+
+    monkeypatch.setattr(PaymentService, "_task_for_read", get_task)
+    monkeypatch.setattr(
+        "app.services.payment_service.get_novac_client",
+        lambda: SimpleNamespace(verify_transaction=lambda *_args: pytest.fail("already-successful payment called Novac")),
+    )
+    response = await PaymentService(session).verify_payment(task.id, poster, payment.transaction_reference)
+    assert response.payment_status == PaymentStatus.SUCCESSFUL
+    assert response.ledger_status == "HELD"
+    assert session.commits == 0
 
 
 @pytest.mark.asyncio
@@ -209,6 +233,12 @@ async def test_runner_saves_only_a_novac_verified_payout_account(monkeypatch: py
     assert account.bank_name == "Access Bank"
     assert response.account_number_last4 == "6789"
     assert session.commits == 1
+
+
+def test_payout_account_request_trims_fields_before_validating_account_number() -> None:
+    payload = SetRunnerPayoutAccountRequest(bank_code=" 044 ", account_number=" 0123456789 ")
+    assert payload.bank_code == "044"
+    assert payload.account_number == "0123456789"
 
 
 async def _verified_bank_account() -> dict[str, object]:
@@ -376,7 +406,7 @@ async def test_release_payout_uses_saved_bank_snapshot_and_provider_pending_stat
         return {
             "success": True,
             "message": "Transfer successfully logged and Processing",
-            "data": {"reference": reference, "status": "pending", "amount": 180, "currency": "NGN"},
+            "data": {"reference": reference, "status": "pending"},
         }
 
     original_add = session.add
@@ -398,3 +428,148 @@ async def test_release_payout_uses_saved_bank_snapshot_and_provider_pending_stat
     assert payout is not None and payout.bank_name == "Access Bank" and payout.attempt_count == 1
     assert transfer_kwargs["bank_name"] == "Access Bank"
     assert transfer_kwargs["account_number"] == "0123456789"
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("terminal_status", [PayoutStatus.SUCCESSFUL, PayoutStatus.FAILED])
+async def test_duplicate_terminal_payout_verification_is_idempotent(
+    monkeypatch: pytest.MonkeyPatch, terminal_status: PayoutStatus,
+) -> None:
+    task, poster = make_payment_task(TaskStatus.SUBMITTED)
+    payout = TaskPayout(
+        id=uuid4(), task_id=task.id, runner_id=task.runner_id,
+        reference="RNP0123456789abcdef0123456789abcdef", amount_kobo=18_000,
+        status=terminal_status, bank_code="044", bank_name="Access Bank",
+        account_number="0123456789", account_name="Tobi Adebayo",
+    )
+    monkeypatch.setattr(PaymentService, "_task_for_read", lambda *_args: _return(task))
+    monkeypatch.setattr(
+        "app.services.payment_service.get_novac_client",
+        lambda: SimpleNamespace(get_transfer=lambda *_args: pytest.fail("terminal payout called Novac")),
+    )
+    response = await PaymentService(FakeSession(payout)).verify_payout(task.id, poster)
+    assert response.status == terminal_status
+
+
+async def _return(value: object) -> object:
+    return value
+
+
+@pytest.mark.asyncio
+async def test_bank_list_is_cached_between_requests(monkeypatch: pytest.MonkeyPatch) -> None:
+    import app.services.payment_service as payment_module
+
+    payment_module._banks_cache = None
+    calls = 0
+
+    async def get_banks(_country: str) -> dict[str, object]:
+        nonlocal calls
+        calls += 1
+        return {"success": True, "data": [{"bank_code": "044", "bank_name": "Access Bank"}]}
+
+    monkeypatch.setattr("app.services.payment_service.get_novac_client", lambda: SimpleNamespace(get_banks=get_banks))
+    service = PaymentService(FakeSession(None))
+    assert (await service.list_banks())[0].code == "044"
+    assert (await service.list_banks())[0].name == "Access Bank"
+    assert calls == 1
+
+
+@pytest.mark.asyncio
+async def test_transfer_timeout_keeps_reference_pending_and_does_not_create_second_transfer(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    task, poster = make_payment_task(TaskStatus.SUBMITTED)
+    account = RunnerPayoutAccount(
+        runner_id=task.runner_id, bank_code="044", bank_name="Access Bank",
+        account_number="0123456789", account_name="Tobi Adebayo",
+    )
+    session = FakeSession(None)
+    payouts: list[TaskPayout] = []
+    scalars = iter([None, account, 0])
+
+    async def scalar(_stmt: object) -> object:
+        return next(scalars)
+
+    original_add = session.add
+
+    def add(value: object) -> None:
+        original_add(value)
+        if isinstance(value, TaskPayout):
+            payouts.append(value)
+
+    session.scalar = scalar  # type: ignore[method-assign]
+    session.add = add  # type: ignore[method-assign]
+    calls = 0
+
+    async def initiate_transfer(**_kwargs: object) -> dict[str, object]:
+        nonlocal calls
+        calls += 1
+        raise NovacError("timeout")
+
+    async def get_task(_service: PaymentService, _task_id: object) -> Task:
+        return task
+
+    monkeypatch.setattr(PaymentService, "_task_for_update", get_task)
+    monkeypatch.setattr("app.services.payment_service.get_novac_client", lambda: SimpleNamespace(initiate_transfer=initiate_transfer))
+    service = PaymentService(session)
+    with pytest.raises(HTTPException) as error:
+        await service.release_payout(task.id, poster)
+    assert error.value.status_code == 503
+    assert payouts[0].status == PayoutStatus.PENDING
+
+    session.scalar = lambda _stmt: _return(payouts[0])  # type: ignore[method-assign]
+    response = await service.release_payout(task.id, poster)
+    assert response.status == PayoutStatus.PENDING
+    assert calls == 1
+    assert len(payouts) == 1
+
+
+@pytest.mark.asyncio
+async def test_definitive_transfer_rejection_allows_retry_with_incremented_attempt_count(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    task, poster = make_payment_task(TaskStatus.SUBMITTED)
+    account = RunnerPayoutAccount(
+        runner_id=task.runner_id, bank_code="044", bank_name="Access Bank",
+        account_number="0123456789", account_name="Tobi Adebayo",
+    )
+    session = FakeSession(None)
+    payouts: list[TaskPayout] = []
+    scalars = iter([None, account, 0, None, account, 1])
+
+    async def scalar(_stmt: object) -> object:
+        return next(scalars)
+
+    original_add = session.add
+
+    def add(value: object) -> None:
+        original_add(value)
+        if isinstance(value, TaskPayout):
+            payouts.append(value)
+
+    session.scalar = scalar  # type: ignore[method-assign]
+    session.add = add  # type: ignore[method-assign]
+    calls = 0
+
+    async def initiate_transfer(**kwargs: object) -> dict[str, object]:
+        nonlocal calls
+        calls += 1
+        if calls == 1:
+            raise NovacRejected(422)
+        return {"success": True, "data": {"reference": kwargs["reference"], "status": "pending"}}
+
+    async def get_task(_service: PaymentService, _task_id: object) -> Task:
+        return task
+
+    async def get_payout(_service: PaymentService, _task_id: object, reference: str) -> TaskPayout:
+        return next(payout for payout in payouts if payout.reference == reference)
+
+    monkeypatch.setattr(PaymentService, "_task_for_update", get_task)
+    monkeypatch.setattr(PaymentService, "_payout_for_update", get_payout)
+    monkeypatch.setattr("app.services.payment_service.get_novac_client", lambda: SimpleNamespace(initiate_transfer=initiate_transfer))
+    service = PaymentService(session)
+    first = await service.release_payout(task.id, poster)
+    second = await service.release_payout(task.id, poster)
+    assert first.status == PayoutStatus.FAILED
+    assert second.status == PayoutStatus.PROCESSING
+    assert [payout.attempt_count for payout in payouts] == [1, 2]
