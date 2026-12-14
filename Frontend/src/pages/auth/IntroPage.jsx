@@ -11,7 +11,7 @@ import { useSignup } from '../../hooks/useSignup.js'
 import { useSignupFlow } from '../../hooks/useSignupFlow.js'
 import { ROUTES } from '../../routes.js'
 import { hasToken } from '../../utils/authToken.js'
-import { normalizeNigerianPhone } from '../../utils/normalizeNigerianPhone.js'
+import { normalizePhoneNumber } from '../../utils/normalizePhoneNumber.js'
 import { validateEmail } from '../../utils/validateEmail.js'
 import { validateFullName } from '../../utils/validateFullName.js'
 import { validatePassword } from '../../utils/validatePassword.js'
@@ -139,7 +139,7 @@ function IntroPage() {
     }
 
     if (activeStep === 'phone') {
-      const check = normalizeNigerianPhone(values.phone)
+      const check = normalizePhoneNumber(values.phone)
       if (!check.isValid) {
         setStepError(check.error)
         phoneRef.current?.focus()
@@ -358,13 +358,14 @@ function IntroPage() {
                       htmlFor="desktop-intro-password"
                       className="mb-1.5 block text-[12px] font-bold text-primary-link"
                     >
-                      Password (min. 8 characters)
+                      Password (8–128 characters)
                     </label>
                     <div className="relative">
                       <input
                         ref={passwordRef}
                         id="desktop-intro-password"
                         type={showPassword ? 'text' : 'password'}
+                        maxLength={128}
                         autoComplete="new-password"
                         value={values.password}
                         onChange={(event) => {
@@ -390,6 +391,7 @@ function IntroPage() {
                     <div className="mt-2.5 px-1">
                       <PasswordRules
                         hasMinLength={passwordValidation.hasMinLength}
+                        hasMaxLength={passwordValidation.hasMaxLength}
                         hasLetterAndNumber={passwordValidation.hasLetterAndNumber}
                       />
                     </div>
@@ -430,7 +432,7 @@ function IntroPage() {
                       htmlFor="desktop-intro-phone"
                       className="mb-1.5 block text-[12px] font-bold text-primary-link"
                     >
-                      Nigerian phone number
+                      Phone number
                     </label>
                     <div
                       className={`flex h-[46px] items-center rounded-pill border bg-surface px-4 transition-all ${
@@ -439,9 +441,6 @@ function IntroPage() {
                           : 'border-primary-link ring-2 ring-primary/20'
                       }`}
                     >
-                      <span className="font-numbers mr-2 shrink-0 text-[14px] font-bold text-muted select-none">
-                        +234
-                      </span>
                       <input
                         ref={phoneRef}
                         id="desktop-intro-phone"
@@ -454,7 +453,7 @@ function IntroPage() {
                           if (stepError) setStepError('')
                           clearError()
                         }}
-                        placeholder="803 123 4567"
+                        placeholder="+234 803 123 4567"
                         className="font-numbers h-full w-full bg-transparent text-[14px] font-medium text-ink placeholder:text-muted/70 focus:outline-none"
                       />
                     </div>
@@ -464,7 +463,7 @@ function IntroPage() {
                 {activeError && (
                   <p role="alert" className="px-3 text-[12px] font-medium text-problem">
                     {activeError}{' '}
-                    {stepErrorCode === 'EMAIL_TAKEN' && (
+                    {['EMAIL_TAKEN', 'CONFLICT'].includes(stepErrorCode) && (
                       <Link to={ROUTES.LOGIN} className="font-bold text-primary-link underline">
                         Log in instead
                       </Link>

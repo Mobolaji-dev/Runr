@@ -5,7 +5,7 @@ import AppLayout from '../../components/ui/AppLayout.jsx'
 import Avatar from '../../components/ui/Avatar.jsx'
 import Button from '../../components/ui/Button.jsx'
 import Icon from '../../components/ui/Icon.jsx'
-import { getCurrentSessionUser } from '../../api/authApi.js'
+import { getCurrentSessionUser, getMe } from '../../api/authApi.js'
 import { getSavedPayoutAccount } from '../../api/payoutApi.js'
 import { ROUTES } from '../../routes.js'
 import {
@@ -14,6 +14,7 @@ import {
   saveDisplayName,
 } from '../../utils/displayName.js'
 import { hasToken, logout } from '../../utils/authToken.js'
+import { getErrorMessage } from '../../utils/getErrorMessage.js'
 
 function ProfilePage() {
   if (!hasToken()) return <GuestProfilePage />
@@ -70,7 +71,8 @@ function GuestProfilePage() {
  */
 function SignedInProfilePage() {
   const navigate = useNavigate()
-  const user = getCurrentSessionUser() || {}
+  const [user, setUser] = useState(() => getCurrentSessionUser() || {})
+  const [profileError, setProfileError] = useState('')
   const [mode, setMode] = useState(() => {
     try {
       return window.localStorage.getItem('runr_preview_mode') || user.current_mode || 'REQUESTING'
@@ -84,6 +86,25 @@ function SignedInProfilePage() {
   )
   const [isEditingName, setIsEditingName] = useState(false)
   const [draftName, setDraftName] = useState('')
+
+  useEffect(() => {
+    const controller = new AbortController()
+    getMe({ signal: controller.signal })
+      .then((profile) => {
+        setUser(profile)
+        setDisplayName(getShortDisplayName(profile.full_name, 'Comrade'))
+      })
+      .catch((error) => {
+        if (controller.signal.aborted) return
+        if (error?.status === 401 || error?.code === 'UNAUTHENTICATED') {
+          logout()
+          navigate(ROUTES.LOGIN, { replace: true })
+          return
+        }
+        setProfileError(getErrorMessage(error))
+      })
+    return () => controller.abort()
+  }, [navigate])
 
   useEffect(() => {
     function syncPayout() {
@@ -157,6 +178,7 @@ function SignedInProfilePage() {
           </header>
 
         <main className="flex flex-1 flex-col pt-6">
+          {profileError && <p role="alert" className="mb-4 rounded-md bg-problem-tint p-3 text-small text-ink">{profileError}</p>}
           <div className="flex items-center gap-4">
             <Avatar
               name={user.full_name}

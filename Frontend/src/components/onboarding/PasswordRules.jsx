@@ -5,9 +5,9 @@ import Icon from '../ui/Icon.jsx'
  * Displays live password rule checklist rows matching Figma node 4:124.
  * Uses both icon/marker and text/SR status so colour is never the only signal.
  */
-function PasswordRules({ hasMinLength, hasLetterAndNumber }) {
+function PasswordRules({ hasMinLength, hasMaxLength = true, hasLetterAndNumber }) {
   const rules = [
-    { id: 'length', label: 'at least 8 characters', met: hasMinLength },
+    { id: 'length', label: '8–128 characters', met: hasMinLength && hasMaxLength },
     { id: 'alphanumeric', label: 'at least one letter and one number', met: hasLetterAndNumber },
   ]
 

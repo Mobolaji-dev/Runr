@@ -4,7 +4,7 @@ import { signup as signupApi } from '../api/authApi.js'
 import { ROUTES } from '../routes.js'
 import { setToken } from '../utils/authToken.js'
 import { getErrorMessage } from '../utils/getErrorMessage.js'
-import { normalizeNigerianPhone } from '../utils/normalizeNigerianPhone.js'
+import { normalizePhoneNumber } from '../utils/normalizePhoneNumber.js'
 import { validateEmail } from '../utils/validateEmail.js'
 
 const FIELD_STEP_ORDER = [
@@ -22,6 +22,7 @@ export function useSignup({ onSuccessReset, onFieldError } = {}) {
   const navigate = useNavigate()
   const [status, setStatus] = useState('idle')
   const [errorMessage, setErrorMessage] = useState('')
+  const [errorCode, setErrorCode] = useState(null)
   const isSubmittingRef = useRef(false)
 
   const submitSignup = useCallback(
@@ -31,12 +32,13 @@ export function useSignup({ onSuccessReset, onFieldError } = {}) {
       }
 
       const emailResult = validateEmail(email)
-      const phoneResult = normalizeNigerianPhone(phone)
+      const phoneResult = normalizePhoneNumber(phone)
       const trimmedName = typeof fullName === 'string' ? fullName.trim() : ''
 
       isSubmittingRef.current = true
       setStatus('submitting')
       setErrorMessage('')
+      setErrorCode(null)
 
       try {
         const response = await signupApi({
@@ -62,19 +64,32 @@ export function useSignup({ onSuccessReset, onFieldError } = {}) {
         })
       } catch (err) {
         setStatus('error')
+        setErrorCode(err && err.code ? err.code : null)
 
-        if (err && err.code === 'EMAIL_TAKEN') {
+        if (err && ['EMAIL_TAKEN', 'PHONE_TAKEN'].includes(err.code)) {
           const message = getErrorMessage(err)
+          const field = err.code === 'PHONE_TAKEN' ? 'phone' : 'email'
           if (onFieldError) {
-            onFieldError({ field: 'email', message, code: 'EMAIL_TAKEN' })
+            onFieldError({ field, message, code: err.code })
             return
           }
-          navigate(ROUTES.SIGNUP_EMAIL, {
+          const route = field === 'phone' ? ROUTES.SIGNUP_PHONE : ROUTES.SIGNUP_EMAIL
+          navigate(route, {
             state: {
               serverError: message,
-              serverErrorCode: 'EMAIL_TAKEN',
+              serverErrorCode: err.code,
             },
           })
+          return
+        }
+
+        if (err && err.code === 'CONFLICT') {
+          const message = getErrorMessage(err)
+          if (onFieldError) {
+            onFieldError({ field: 'phone', message, code: 'CONFLICT' })
+          } else {
+            setErrorMessage(message)
+          }
           return
         }
 
@@ -115,6 +130,7 @@ export function useSignup({ onSuccessReset, onFieldError } = {}) {
 
   const clearError = useCallback(() => {
     setErrorMessage('')
+    setErrorCode(null)
     if (status === 'error') {
       setStatus('idle')
     }
@@ -124,6 +140,7 @@ export function useSignup({ onSuccessReset, onFieldError } = {}) {
     status,
     isSubmitting: status === 'submitting',
     errorMessage,
+    errorCode,
     submitSignup,
     clearError,
   }
