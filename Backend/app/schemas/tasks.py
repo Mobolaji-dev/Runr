@@ -141,7 +141,7 @@ class SetRunnerPayoutAccountRequest(BaseModel):
     bank_code: str = Field(min_length=1, max_length=20)
     account_number: str = Field(pattern=r"^\d{10}$")
 
-    @field_validator("bank_code", "account_number")
+    @field_validator("bank_code", "account_number", mode="before")
     @classmethod
     def trim_bank_fields(cls, value: str) -> str:
         value = value.strip()
