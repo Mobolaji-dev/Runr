@@ -45,7 +45,7 @@ function OnboardingHeader({ backTo, onBack, showHelp = false }) {
           <Icon icon={ChevronLeft} />
         </button>
 
-        <LogoWordmark tone="dark" size="header" />
+        <LogoWordmark tone="dark" size="header" className="lg:hidden" />
 
         {showHelp && (
           <button

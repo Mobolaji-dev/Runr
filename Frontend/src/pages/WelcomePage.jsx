@@ -104,17 +104,17 @@ function WelcomePage() {
 
   return (
     <div className="min-h-dvh bg-surface-inverse text-bg">
-      <div className="mx-auto flex min-h-dvh w-full max-w-app flex-col justify-between px-6 pt-6 pb-[calc(var(--space-6)+env(safe-area-inset-bottom))]">
+      <div className="mx-auto flex min-h-dvh w-full max-w-app flex-col justify-between px-6 pt-6 pb-[calc(var(--space-6)+env(safe-area-inset-bottom))] lg:max-w-[680px] lg:py-10">
         <header className="flex min-h-[56px] items-center justify-center">
           <LogoWordmark tone="light" size="welcome" className="text-bg" />
         </header>
 
         <main className="my-auto flex flex-col items-center py-8 text-center">
           <h1 className="w-full space-y-3">
-            <span className="font-body block text-[30px] leading-[38px] font-bold tracking-[-1px] text-bg">
+            <span className="font-body block text-[30px] leading-[38px] font-bold tracking-[-1px] text-bg lg:text-[32px] lg:leading-[40px]">
               Welcome to Runr,
             </span>
-            <span className="font-bricolage break-anywhere block text-[54px] leading-[56px] font-extrabold tracking-[-2px] text-primary">
+            <span className="font-bricolage break-anywhere block text-[54px] leading-[56px] font-extrabold tracking-[-2px] text-primary lg:text-[56px] lg:leading-[60px]">
               <span className="block">{COMRADE_PREFIX}</span>
               {fullName && <span className="block">{fullName}</span>}
             </span>
