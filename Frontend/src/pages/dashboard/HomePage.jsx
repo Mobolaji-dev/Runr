@@ -12,6 +12,7 @@ import ErrorState from '../../components/ui/ErrorState.jsx'
 import Icon from '../../components/ui/Icon.jsx'
 import Skeleton from '../../components/ui/Skeleton.jsx'
 import VerifiedBadge from '../../components/ui/VerifiedBadge.jsx'
+import InstallPrompt from '../../components/pwa/InstallPrompt.jsx'
 import { errandDetailPath, ROUTES } from '../../routes.js'
 import { getCategoryLabel } from '../../utils/categoryLabels.js'
 import { formatDeadline } from '../../utils/formatDeadline.js'
@@ -125,6 +126,8 @@ function HomePage() {
             <Avatar name={name} size="lg" alt="" className="h-[52px] w-[52px] bg-tint-green" />
           </Link>
         </header>
+
+        <InstallPrompt />
 
         {hasError ? (
           <ErrorState
