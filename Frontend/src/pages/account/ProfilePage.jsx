@@ -230,7 +230,7 @@ function SignedInProfilePage() {
                 value={draftName}
                 onChange={(event) => setDraftName(event.target.value)}
                 placeholder="Short name (e.g. Chidi)"
-                className="h-11 w-full rounded-[10px] border border-line bg-surface px-3 text-[14px] font-bold text-ink focus:border-primary-link focus:outline-none"
+                className="h-11 w-full rounded-[10px] border border-line bg-surface px-3 text-[16px] font-bold text-ink focus:border-primary-link focus:outline-none lg:text-[14px]"
               />
               {nameSuggestions.length > 1 && (
                 <div className="flex flex-wrap items-center gap-1.5">

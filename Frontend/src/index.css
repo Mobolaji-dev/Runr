@@ -193,6 +193,15 @@
     outline: 2px solid var(--primary-link);
     outline-offset: 2px;
   }
+
+  /* Prevent iOS Safari & mobile WebKit from auto-zooming the viewport on input focus (requires >= 16px) */
+  @media (max-width: 1023px) {
+    input:not([type="checkbox"]):not([type="radio"]),
+    select,
+    textarea {
+      font-size: 16px !important;
+    }
+  }
 }
 
 .font-numbers {

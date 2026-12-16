@@ -226,7 +226,7 @@ function Input({
             disabled={disabled}
             aria-invalid={hasError || undefined}
             aria-describedby={ariaDescribedBy}
-            className="min-h-[52px] w-full min-w-0 flex-1 bg-transparent text-[14.5px] leading-[20px] font-medium text-ink placeholder:text-muted focus:outline-none"
+            className="min-h-[52px] w-full min-w-0 flex-1 bg-transparent text-[16px] leading-[22px] font-medium text-ink placeholder:text-muted focus:outline-none lg:text-[14.5px] lg:leading-[20px]"
             {...rest}
             {...inputProps}
           />
@@ -278,7 +278,7 @@ function Input({
               disabled={disabled}
               aria-invalid={hasError || undefined}
               aria-describedby={ariaDescribedBy}
-              className="mt-[2px] w-full min-w-0 bg-transparent text-[13.5px] leading-[20px] font-medium text-ink placeholder:text-muted focus:outline-none"
+              className="mt-[2px] w-full min-w-0 bg-transparent text-[16px] leading-[22px] font-medium text-ink placeholder:text-muted focus:outline-none lg:text-[13.5px] lg:leading-[20px]"
               {...rest}
               {...inputProps}
             />
@@ -332,7 +332,7 @@ function Input({
           disabled={disabled}
           aria-invalid={hasError || undefined}
           aria-describedby={ariaDescribedBy}
-          className={`min-h-[44px] w-full min-w-0 flex-1 bg-transparent px-3 text-[13.5px] leading-[20px] text-ink placeholder:text-muted focus:outline-none ${
+          className={`min-h-[46px] w-full min-w-0 flex-1 bg-transparent px-3 text-[16px] leading-[22px] text-ink placeholder:text-muted focus:outline-none lg:min-h-[44px] lg:text-[13.5px] lg:leading-[20px] ${
             type === 'amount' ? 'font-numbers font-bold' : 'font-medium'
           }`.trim()}
           {...rest}
