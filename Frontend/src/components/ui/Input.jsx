@@ -226,7 +226,7 @@ function Input({
             disabled={disabled}
             aria-invalid={hasError || undefined}
             aria-describedby={ariaDescribedBy}
-            className="min-h-[56px] w-full min-w-0 flex-1 bg-transparent text-body text-ink placeholder:text-muted focus:outline-none"
+            className="min-h-[52px] w-full min-w-0 flex-1 bg-transparent text-[14.5px] leading-[20px] font-medium text-ink placeholder:text-muted focus:outline-none"
             {...rest}
             {...inputProps}
           />
@@ -278,7 +278,7 @@ function Input({
               disabled={disabled}
               aria-invalid={hasError || undefined}
               aria-describedby={ariaDescribedBy}
-              className="mt-[3px] w-full min-w-0 bg-transparent text-body font-medium text-ink placeholder:text-muted focus:outline-none"
+              className="mt-[2px] w-full min-w-0 bg-transparent text-[13.5px] leading-[20px] font-medium text-ink placeholder:text-muted focus:outline-none"
               {...rest}
               {...inputProps}
             />
@@ -309,7 +309,7 @@ function Input({
       >
         {type === 'phone' && (
           <span
-            className="select-none border-r border-line px-3 text-body font-medium text-muted"
+            className="select-none border-r border-line px-2.5 text-[13px] font-medium text-muted"
             aria-hidden="true"
           >
             +234
@@ -318,7 +318,7 @@ function Input({
 
         {type === 'amount' && (
           <span
-            className="font-numbers select-none border-r border-line px-3 text-body font-bold text-ink"
+            className="font-numbers select-none border-r border-line px-2.5 text-[13.5px] font-bold text-ink"
             aria-hidden="true"
           >
             ₦
@@ -332,8 +332,8 @@ function Input({
           disabled={disabled}
           aria-invalid={hasError || undefined}
           aria-describedby={ariaDescribedBy}
-          className={`min-h-tap w-full min-w-0 flex-1 bg-transparent px-3 text-body text-ink placeholder:text-muted focus:outline-none ${
-            type === 'amount' ? 'font-numbers font-bold' : ''
+          className={`min-h-[44px] w-full min-w-0 flex-1 bg-transparent px-3 text-[13.5px] leading-[20px] text-ink placeholder:text-muted focus:outline-none ${
+            type === 'amount' ? 'font-numbers font-bold' : 'font-medium'
           }`.trim()}
           {...rest}
           {...inputProps}

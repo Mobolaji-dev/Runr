@@ -197,7 +197,7 @@ function PostErrandPage() {
               value={category}
               onChange={(event) => setCategory(event.target.value)}
               onBlur={() => setSubmitted(true)}
-              className="h-12 w-full rounded-sm border border-line bg-surface px-3 text-small font-medium text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-link"
+              className="h-11 w-full rounded-sm border border-line bg-surface px-3 text-[13px] font-medium text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-link"
             >
               <option value="">Choose a category</option>
               {categories.map((value) => (
@@ -226,7 +226,7 @@ function PostErrandPage() {
               maxLength={500}
               rows={3}
               placeholder="What should the runner know?"
-              className="min-h-[84px] w-full resize-y rounded-sm border border-line bg-surface px-3 py-2.5 text-small font-medium text-ink placeholder:text-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-link"
+              className="min-h-[80px] w-full resize-y rounded-sm border border-line bg-surface px-3 py-2 text-[13px] leading-[19px] font-medium text-ink placeholder:text-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-link"
             />
             {submitted && description.trim().length < 10 && (
               <p className="mt-1 text-caption text-problem">Add at least 10 characters of instructions.</p>
@@ -275,12 +275,12 @@ function PostErrandPage() {
                   value={deadline}
                   onChange={(event) => setDeadline(event.target.value)}
                   onBlur={() => setSubmitted(true)}
-                  className="h-12 w-full min-w-0 rounded-sm border border-line bg-surface px-3 pr-8 text-caption font-medium text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-link"
+                  className="h-11 w-full min-w-0 rounded-sm border border-line bg-surface px-2.5 pr-8 text-[12px] font-medium text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-link"
                 />
                 <Icon
                   icon={CalendarDays}
-                  size={16}
-                  className="pointer-events-none absolute right-2.5 top-4 bg-surface text-muted"
+                  size={15}
+                  className="pointer-events-none absolute right-2.5 top-3.5 bg-surface text-muted"
                 />
               </div>
               {submitted && !isDeadlineValid && (
@@ -312,8 +312,8 @@ function PostErrandPage() {
             </label>
           </fieldset>
 
-          <div className="fixed inset-x-0 bottom-0 z-20 bg-bg/90 px-6 pt-2 pb-[calc(16px+env(safe-area-inset-bottom))] backdrop-blur-xs">
-            <div className="mx-auto max-w-app">
+          <div className="fixed inset-x-0 bottom-0 z-20 bg-bg/90 px-6 pt-2 pb-[calc(16px+env(safe-area-inset-bottom))] backdrop-blur-xs lg:static lg:bg-transparent lg:px-0 lg:pt-2 lg:pb-0 lg:backdrop-blur-none">
+            <div className="mx-auto max-w-app lg:max-w-none">
               <Button
                 type="submit"
                 disabled={!isValid}

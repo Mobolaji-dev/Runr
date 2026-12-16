@@ -18,9 +18,13 @@ function OnboardingDesktopShell({ children }) {
             to={ROUTES.INTRO}
             className="inline-flex items-center gap-2 focus-visible:outline-2 focus-visible:outline-primary-link"
           >
-            <span className="flex h-7 w-7 items-center justify-center rounded-[8px] bg-[#042312] text-[13px] font-extrabold text-primary-bright">
-              R
-            </span>
+            <img
+              src="/favicon.svg?v=2"
+              width={28}
+              height={28}
+              alt=""
+              className="h-7 w-7 shrink-0 rounded-[8px]"
+            />
             <span className="font-bricolage text-[20px] leading-none font-extrabold tracking-[-0.8px] text-ink">
               Runr
             </span>
