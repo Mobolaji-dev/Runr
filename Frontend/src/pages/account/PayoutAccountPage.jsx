@@ -176,7 +176,7 @@ function PayoutAccountPage() {
                 onChange={handleAccountChange}
                 placeholder="0123456789"
                 className={`font-numbers h-12 w-full rounded-sm border bg-bg px-3 text-[16px] font-bold tracking-[0.06em] text-ink placeholder:font-medium placeholder:tracking-normal placeholder:text-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-link lg:h-11 lg:text-[14px] ${
-                  resolveError ? 'border-problem' : 'border-line'
+                  saveError ? 'border-problem' : 'border-line'
                 }`}
               />
               <p className="mt-1.5 text-[12px] font-medium text-muted">
