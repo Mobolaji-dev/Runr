@@ -1,5 +1,5 @@
 import { Suspense, lazy } from 'react'
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
+import { BrowserRouter, Route, Routes } from 'react-router-dom'
 import RequireAuth from './components/auth/RequireAuth.jsx'
 import SignupFlowProvider from './components/onboarding/SignupFlowProvider.jsx'
 import PageTransition from './components/ui/PageTransition.jsx'
@@ -31,6 +31,7 @@ const SignupEmailPage = lazy(() => import('./pages/signup/SignupEmailPage.jsx'))
 const SignupPasswordPage = lazy(() => import('./pages/signup/SignupPasswordPage.jsx'))
 const SignupNamePage = lazy(() => import('./pages/signup/SignupNamePage.jsx'))
 const SignupPhonePage = lazy(() => import('./pages/signup/SignupPhonePage.jsx'))
+const NotFoundPage = lazy(() => import('./pages/NotFoundPage.jsx'))
 
 const ComponentGalleryPage = import.meta.env.DEV
   ? lazy(() => import('./pages/dev/ComponentGalleryPage.jsx'))
@@ -101,7 +102,7 @@ function App() {
                 <Route path={ROUTES.DEV_COMPONENTS} element={<ComponentGalleryPage />} />
               )}
 
-              <Route path="*" element={<Navigate to={ROUTES.HOME} replace />} />
+              <Route path="*" element={<NotFoundPage />} />
               </Routes>
             </PageTransition>
           </Suspense>
