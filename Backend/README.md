@@ -56,7 +56,7 @@ Run the backend test suite from the repository root (after installing dependenci
 Backend/.venv/bin/python -m pytest
 ```
 
-Novac checkout, payment verification, runner payout-account, and payout routes are implemented. See [`contracts/payments-implemented.md`](contracts/payments-implemented.md) for exact requests and responses. Set `NOVAC_API_KEY` to the server-side Novac key and configure `NOVAC_CHECKOUT_REDIRECT_URL`; use Novac test credentials first. The NGN amount unit still needs confirmation against the Novac test environment. Webhooks, automatic scheduled release, and refunds are not implemented yet.
+Novac checkout, payment verification, runner payout-account, and payout routes are implemented. See [`contracts/payments-implemented.md`](contracts/payments-implemented.md) for exact requests and responses. Set `NOVAC_PUBLIC_KEY` for hosted checkout initiation and `NOVAC_SECRET_KEY` for payment verification, bank verification, and payouts. Configure `NOVAC_CHECKOUT_REDIRECT_URL`; use Novac test credentials first. `NOVAC_API_KEY` remains a deprecated fallback for the secret key only. The NGN amount unit still needs confirmation against the Novac test environment. Webhooks, automatic scheduled release, and refunds are not implemented yet.
 
 ## Branch workflow
 

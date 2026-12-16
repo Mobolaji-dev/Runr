@@ -37,7 +37,15 @@ from app.schemas.tasks import (
 
 def get_novac_client() -> NovacClient:
     settings = get_settings()
-    return NovacClient(base_url=settings.novac_base_url, api_key=settings.novac_api_key)
+    return NovacClient(
+        base_url=settings.novac_base_url,
+        api_key=settings.novac_secret_key or settings.novac_api_key,
+    )
+
+
+def get_novac_checkout_client() -> NovacClient:
+    settings = get_settings()
+    return NovacClient(base_url=settings.novac_base_url, api_key=settings.novac_public_key)
 
 
 _BANKS_CACHE_TTL_SECONDS = 1800
@@ -70,6 +78,8 @@ class PaymentService:
         await self.session.commit()
 
         settings = get_settings()
+        if not settings.novac_public_key:
+            raise HTTPException(status_code=503, detail="Novac checkout public key is not configured.")
         if not settings.novac_checkout_redirect_url:
             raise HTTPException(status_code=503, detail="Novac checkout redirect URL is not configured.")
         payment = existing
@@ -125,7 +135,7 @@ class PaymentService:
             await self.session.refresh(payment)
             reference = payment.transaction_reference
         try:
-            checkout_url = await get_novac_client().initiate_checkout(
+            checkout_url = await get_novac_checkout_client().initiate_checkout(
                 reference=reference,
                 amount_kobo=task.price_kobo,
                 redirect_url=settings.novac_checkout_redirect_url,

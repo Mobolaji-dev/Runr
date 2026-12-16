@@ -14,6 +14,9 @@ class Settings(BaseSettings):
     supabase_url: str = ""
     supabase_publishable_key: str = ""
     novac_base_url: str = "https://api.novacpayment.com/api/v1"
+    novac_public_key: str = ""
+    novac_secret_key: str = ""
+    # Deprecated compatibility fallback for existing deployments. Treat as secret.
     novac_api_key: str = ""
     novac_checkout_redirect_url: str = ""
     runr_fee_percent: int = 10

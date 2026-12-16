@@ -16,9 +16,34 @@ from app.models.task import (
     TaskStatus,
 )
 from app.models.user import User
-from app.services.payment_service import PaymentService
+from app.services.payment_service import PaymentService, get_novac_checkout_client, get_novac_client
 from app.schemas.tasks import SetRunnerPayoutAccountRequest
 from app.providers.novac.client import NovacError, NovacRejected
+
+
+def test_novac_clients_use_separate_public_and_secret_keys(monkeypatch: pytest.MonkeyPatch) -> None:
+    settings = SimpleNamespace(
+        novac_base_url="https://api.novacpayment.com/api/v1",
+        novac_public_key="test-public",
+        novac_secret_key="test-secret",
+        novac_api_key="legacy-secret",
+    )
+    monkeypatch.setattr("app.services.payment_service.get_settings", lambda: settings)
+
+    assert get_novac_checkout_client().api_key == "test-public"
+    assert get_novac_client().api_key == "test-secret"
+
+
+def test_novac_legacy_api_key_remains_secret_fallback(monkeypatch: pytest.MonkeyPatch) -> None:
+    settings = SimpleNamespace(
+        novac_base_url="https://api.novacpayment.com/api/v1",
+        novac_public_key="test-public",
+        novac_secret_key="",
+        novac_api_key="legacy-secret",
+    )
+    monkeypatch.setattr("app.services.payment_service.get_settings", lambda: settings)
+
+    assert get_novac_client().api_key == "legacy-secret"
 
 
 def test_payment_amount_is_compared_in_naira_after_kobo_conversion() -> None:
@@ -141,10 +166,13 @@ async def test_start_checkout_persists_attempt_and_returns_hosted_checkout(monke
         provider_calls.append(kwargs)
         return "https://checkout.example/session"
 
-    settings = SimpleNamespace(novac_checkout_redirect_url="https://runr.example/return")
+    settings = SimpleNamespace(
+        novac_public_key="test-public",
+        novac_checkout_redirect_url="https://runr.example/return",
+    )
     monkeypatch.setattr(PaymentService, "_task_for_read", get_task)
     monkeypatch.setattr("app.services.payment_service.get_settings", lambda: settings)
-    monkeypatch.setattr("app.services.payment_service.get_novac_client", lambda: SimpleNamespace(initiate_checkout=initiate_checkout))
+    monkeypatch.setattr("app.services.payment_service.get_novac_checkout_client", lambda: SimpleNamespace(initiate_checkout=initiate_checkout))
 
     response = await PaymentService(session).start_checkout(task.id, poster)
 
