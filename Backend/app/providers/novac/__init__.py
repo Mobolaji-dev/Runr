@@ -1,0 +1,1 @@
+"""Novac payment provider adapter."""
