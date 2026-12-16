@@ -54,6 +54,7 @@ const STEP_COPY = {
  *   field collapses into a compact editable chip above while the next field fades in highlighted.
  */
 function IntroPage() {
+  const [wasAlreadySignedIn] = useState(() => hasToken())
   const { values, setField, resetFlow } = useSignupFlow()
   const [activeStep, setActiveStep] = useState('email')
   const [stepError, setStepError] = useState('')
@@ -88,7 +89,7 @@ function IntroPage() {
     }
   }, [activeStep])
 
-  if (hasToken()) {
+  if (wasAlreadySignedIn) {
     return <Navigate to={ROUTES.HOME} replace />
   }
 
