@@ -15,6 +15,7 @@ import { validateEmail } from '../../utils/validateEmail.js'
  * and 4:285 ("Runr · Log in · Incorrect credentials").
  */
 function LoginPage() {
+  const [wasAlreadySignedIn] = useState(() => hasToken())
   const emailId = useId()
   const passwordId = useId()
   const passwordInputRef = useRef(null)
@@ -25,7 +26,7 @@ function LoginPage() {
 
   const { isSubmitting, errorMessage, submitLogin, clearError } = useLogin()
 
-  if (hasToken()) {
+  if (wasAlreadySignedIn) {
     return <Navigate to={ROUTES.HOME} replace />
   }
 

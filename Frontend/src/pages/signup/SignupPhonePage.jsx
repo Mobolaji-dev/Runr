@@ -21,11 +21,12 @@ const HEADLINE_PARTS = [
  * Sign-up Step 4 of 4 (ASSUMED copy per spec decision #1): Phone number + account submission.
  */
 function SignupPhonePage() {
+  const [wasAlreadySignedIn] = useState(() => hasToken())
   const inputId = useId()
   const inputRef = useRef(null)
   const location = useLocation()
   const { stepCount, values, setField, resetFlow } = useSignupFlow()
-  const { isSubmitting, errorMessage, errorCode, submitSignup, clearError } = useSignup({
+  const { status, isSubmitting, errorMessage, errorCode, submitSignup, clearError } = useSignup({
     onSuccessReset: resetFlow,
   })
 
@@ -37,14 +38,15 @@ function SignupPhonePage() {
     inputRef.current?.focus()
   }, [])
 
-  if (hasToken()) {
+  if (wasAlreadySignedIn) {
     return <Navigate to={ROUTES.HOME} replace />
   }
 
   if (
-    !validateEmail(values.email).isValid ||
-    !validatePassword(values.password).isValid ||
-    !validateFullName(values.fullName).isValid
+    status !== 'success' &&
+    (!validateEmail(values.email).isValid ||
+      !validatePassword(values.password).isValid ||
+      !validateFullName(values.fullName).isValid)
   ) {
     return <Navigate to={ROUTES.SIGNUP_EMAIL} replace />
   }

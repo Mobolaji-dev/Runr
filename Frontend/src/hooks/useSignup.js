@@ -49,19 +49,19 @@ export function useSignup({ onSuccessReset, onFieldError } = {}) {
         })
 
         setToken(response.token)
-        setStatus('success')
 
         const welcomeName =
           response.user && response.user.full_name ? response.user.full_name : trimmedName
-
-        if (onSuccessReset) {
-          onSuccessReset()
-        }
 
         navigate(ROUTES.WELCOME, {
           replace: true,
           state: { fullName: welcomeName, fromAuth: true },
         })
+
+        if (onSuccessReset) {
+          onSuccessReset()
+        }
+        setStatus('success')
       } catch (err) {
         setStatus('error')
         setErrorCode(err && err.code ? err.code : null)
