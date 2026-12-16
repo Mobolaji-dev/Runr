@@ -169,17 +169,17 @@ function IntroPage() {
 
   return (
     <div className="min-h-dvh bg-surface text-ink">
-      {/* Mobile layout (< lg) — straight-edged hero image fitted cleanly inside every mobile screen */}
+      {/* Mobile layout (< lg) — full-bleed responsive editorial hero dissolving smoothly into white */}
       <div className="mx-auto flex h-dvh max-h-dvh w-full max-w-app flex-col overflow-hidden bg-surface lg:hidden">
-        <div className="relative h-[44dvh] min-h-[210px] max-h-[360px] w-full shrink-0 overflow-hidden bg-sunken">
+        <div className="relative min-h-[52dvh] flex-1 w-full overflow-hidden bg-sunken">
           <img
             src={campusHero}
             width={960}
             height={720}
             decoding="async"
             fetchPriority="high"
-            alt="A smiling student walking across campus carrying a parcel and coffee"
-            className="h-full w-full object-cover object-[center_22%]"
+            alt="A campus student runner handing a parcel to another student on sunlit university steps"
+            className="absolute inset-0 h-full w-full object-cover object-[center_26%]"
           />
 
           <div
@@ -187,12 +187,22 @@ function IntroPage() {
             className="bg-scrim-top pointer-events-none absolute inset-x-0 top-0 h-[120px]"
           />
 
+          {/* Deep multi-stop waterfall dissolve so no square bottom edge ever shows */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-0 bottom-0 h-[44%]"
+            style={{
+              background:
+                'linear-gradient(to bottom, rgba(255,255,255,0) 0%, rgba(255,255,255,0.14) 32%, rgba(255,255,255,0.62) 68%, rgba(255,255,255,0.94) 88%, #ffffff 100%)',
+            }}
+          />
+
           <div className="absolute inset-x-0 top-0 px-6 pt-5">
             <LogoWordmark tone="light" size="hero" />
           </div>
         </div>
 
-        <main className="flex flex-1 flex-col justify-center bg-surface px-6 pt-4 pb-[calc(var(--space-5)+env(safe-area-inset-bottom))] text-center">
+        <main className="relative z-10 -mt-8 shrink-0 bg-transparent px-6 pt-2 pb-[calc(var(--space-5)+env(safe-area-inset-bottom))] text-center">
           <h1 className="font-bricolage text-[38px] leading-[42px] font-extrabold tracking-[-1.2px] text-ink">
             Run <span className="text-primary-link">errands</span>.
             <br />
@@ -233,9 +243,13 @@ function IntroPage() {
         {/* Minimal top-left brand mark only (no navbar) */}
         <header className="flex h-[32px] shrink-0 items-center">
           <span className="inline-flex items-center gap-2">
-            <span className="flex h-7 w-7 items-center justify-center rounded-[8px] bg-[#042312] text-[13px] font-extrabold text-primary-bright">
-              R
-            </span>
+            <img
+              src="/favicon.svg?v=2"
+              width={28}
+              height={28}
+              alt=""
+              className="h-7 w-7 shrink-0 rounded-[8px]"
+            />
             <span className="font-bricolage text-[20px] leading-none font-extrabold tracking-[-0.8px] text-ink">
               Runr
             </span>
