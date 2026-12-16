@@ -1,0 +1,474 @@
+@import "tailwindcss";
+
+:root {
+  /* Surfaces & borders */
+  --bg: #F3FBF6;
+  --surface: #FFFFFF;
+  --surface-sunken: #E1F2E8;
+  --border: #C6E2D2;
+
+  /* Text */
+  --text: #0B1611;
+  --text-muted: #475951;
+
+  /* Brand & released state (Electric Emerald) */
+  --primary: #00C853;
+  --primary-pressed: #00A344;
+  --primary-tint: #D7FBE6;
+  --primary-link: #007A33;
+  --on-primary: #042312;
+  --on-primary-surface: #0D3520;
+  --on-primary-border: #1F5135;
+  --on-primary-track: rgba(255, 255, 255, 0.22);
+
+  /* Additions from Figma (onboarding and home) */
+  --surface-inverse: #042312;
+  --on-inverse: #FFFFFF;
+  --on-inverse-muted: #B7D3C2;
+  --primary-bright: #00E676;
+  --tint-green: #DFF0E4;
+  --tint-green-accent: #9CD5AF;
+  --tint-warm: #F5E6D3;
+  --tint-warm-accent: #F3C88B;
+
+  /* Money states */
+  --held: #1D4ED8;
+  --held-tint: #DBEAFE;
+  --problem: #E11D48;
+  --problem-tint: #FFE4E6;
+
+  /* Radii */
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-post: 14px;
+  --radius-lg: 20px;
+  --radius-pill: 999px;
+
+  /* Spacing (4px scale) */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+
+  /* Tap target & layout */
+  --tap-min: 48px;
+  --tap-next: 56px;
+  --nav-height: 64px;
+  --nav-clearance: 96px;
+  --container-max: 480px;
+  --border-accent-width: 1.5px;
+
+  /* Elevation & overlays */
+  --shadow-chrome: 0 -2px 12px rgba(20, 22, 26, 0.08);
+  --backdrop: rgba(11, 22, 17, 0.45);
+  --scrim-top: rgba(11, 22, 17, 0.55);
+
+  /* Type scale (rem so browser text scaling up to 130% works cleanly) */
+  --text-hero: 2.75rem;
+  --leading-hero: 2.75rem;
+  --tracking-hero: -1.65px;
+  --text-display: 2rem;
+  --leading-display: 2.375rem;
+  --text-amount: 2rem;
+  --leading-amount: 2.5rem;
+  --text-title: 1.5rem;
+  --leading-title: 2rem;
+  --text-heading: 1.125rem;
+  --leading-heading: 1.5rem;
+  --text-body: 1rem;
+  --leading-body: 1.5rem;
+  --text-small: 0.875rem;
+  --leading-small: 1.25rem;
+  --text-caption: 0.75rem;
+  --leading-caption: 1rem;
+
+  /* Typography */
+  --font: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-body: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  /* Inter follows Manrope because Manrope lacks the U+20A6 Naira glyph */
+  --font-numbers: "Manrope", "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-bricolage: "Bricolage Grotesque", system-ui, sans-serif;
+  --font-satoshi: "Satoshi", system-ui, sans-serif;
+  --font-inter: "Inter", system-ui, sans-serif;
+  --font-manrope: "Manrope", system-ui, sans-serif;
+  --font-poppins: "Poppins", system-ui, sans-serif;
+  --font-montserrat: "Montserrat", system-ui, sans-serif;
+  --font-geist: "Geist", system-ui, sans-serif;
+  --font-dm-sans: "DM Sans", system-ui, sans-serif;
+  --font-dm-mono: "DM Mono", ui-monospace, Consolas, monospace;
+}
+
+@theme {
+  /* Runr colours (Electric Emerald & Cobalt) */
+  --color-bg: #F3FBF6;
+  --color-surface: #FFFFFF;
+  --color-sunken: #E1F2E8;
+  --color-line: #C6E2D2;
+  --color-ink: #0B1611;
+  --color-muted: #475951;
+
+  --color-primary: #00C853;
+  --color-primary-pressed: #00A344;
+  --color-primary-tint: #D7FBE6;
+  --color-primary-link: #007A33;
+  --color-on-primary: #042312;
+  --color-on-primary-surface: #0D3520;
+  --color-on-primary-border: #1F5135;
+  --color-on-primary-track: rgba(255, 255, 255, 0.22);
+
+  --color-surface-inverse: #042312;
+  --color-on-inverse: #FFFFFF;
+  --color-on-inverse-muted: #B7D3C2;
+  --color-primary-bright: #00E676;
+  --color-tint-green: #DFF0E4;
+  --color-tint-green-accent: #9CD5AF;
+  --color-tint-warm: #F5E6D3;
+  --color-tint-warm-accent: #F3C88B;
+
+  --color-held: #1D4ED8;
+  --color-held-tint: #DBEAFE;
+
+  --color-problem: #E11D48;
+  --color-problem-tint: #FFE4E6;
+
+  --color-backdrop: rgba(11, 22, 17, 0.45);
+
+  /* Runr radii */
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-post: 14px;
+  --radius-lg: 20px;
+  --radius-pill: 999px;
+
+  /* Runr layout & shadows */
+  --container-app: 480px;
+  --spacing-tap: 48px;
+  --spacing-next: 56px;
+  --spacing-nav: 64px;
+  --spacing-nav-clearance: 96px;
+  --shadow-chrome: 0 -2px 12px rgba(20, 22, 26, 0.08);
+
+  /* Runr font families */
+  --font-sans: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-body: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-numbers: "Manrope", "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-jakarta: "Plus Jakarta Sans", system-ui, sans-serif;
+  --font-manrope: "Manrope", system-ui, sans-serif;
+  --font-bricolage: "Bricolage Grotesque", system-ui, sans-serif;
+  --font-satoshi: "Satoshi", system-ui, sans-serif;
+  --font-inter: "Inter", system-ui, sans-serif;
+  --font-poppins: "Poppins", system-ui, sans-serif;
+  --font-montserrat: "Montserrat", system-ui, sans-serif;
+  --font-geist: "Geist", system-ui, sans-serif;
+  --font-dm-sans: "DM Sans", system-ui, sans-serif;
+  --font-dm-mono: "DM Mono", ui-monospace, Consolas, monospace;
+}
+
+@layer base {
+  html {
+    color-scheme: light;
+    background-color: var(--bg);
+    color: var(--text);
+    font-family: var(--font-body);
+    font-weight: 500;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  body {
+    margin: 0;
+    background-color: var(--bg);
+    color: var(--text);
+    font-size: var(--text-body);
+    line-height: var(--leading-body);
+    font-weight: 500;
+  }
+
+  /* Known design fix #3: 2px --primary-link outline with 2px offset for accessible visibility on mint backgrounds */
+  :focus-visible {
+    outline: 2px solid var(--primary-link);
+    outline-offset: 2px;
+  }
+
+  /* Prevent iOS Safari & mobile WebKit from auto-zooming the viewport on input focus (requires >= 16px) */
+  @media (max-width: 1023px) {
+    input:not([type="checkbox"]):not([type="radio"]),
+    select,
+    textarea {
+      font-size: 16px !important;
+    }
+  }
+}
+
+.font-numbers {
+  font-family: var(--font-numbers);
+  font-variant-numeric: tabular-nums;
+}
+
+.text-hero {
+  font-size: var(--text-hero);
+  line-height: var(--leading-hero);
+  letter-spacing: var(--tracking-hero);
+  font-weight: 700;
+}
+
+.text-display {
+  font-size: var(--text-display);
+  line-height: var(--leading-display);
+  font-weight: 700;
+}
+
+.bg-scrim-top {
+  background-image: linear-gradient(
+    to bottom,
+    rgba(11, 22, 17, 0.75) 0%,
+    rgba(11, 22, 17, 0.35) 52%,
+    transparent 100%
+  );
+}
+
+.text-amount {
+  font-family: var(--font-numbers);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--text-amount);
+  line-height: var(--leading-amount);
+  font-weight: 700;
+}
+
+.text-title {
+  font-size: var(--text-title);
+  line-height: var(--leading-title);
+  font-weight: 700;
+}
+
+.text-heading {
+  font-size: var(--text-heading);
+  line-height: var(--leading-heading);
+  font-weight: 700;
+}
+
+.text-body {
+  font-size: var(--text-body);
+  line-height: var(--leading-body);
+  font-weight: 500;
+}
+
+.text-small {
+  font-size: var(--text-small);
+  line-height: var(--leading-small);
+  font-weight: 500;
+}
+
+.text-caption {
+  font-size: var(--text-caption);
+  line-height: var(--leading-caption);
+  font-weight: 500;
+}
+
+.border-accent {
+  border-width: var(--border-accent-width);
+}
+
+.break-anywhere {
+  overflow-wrap: anywhere;
+}
+
+@keyframes runr-shimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+.runr-skeleton-shimmer {
+  background-color: var(--surface-sunken);
+  background-image: linear-gradient(
+    90deg,
+    var(--surface-sunken) 25%,
+    var(--bg) 50%,
+    var(--surface-sunken) 75%
+  );
+  background-size: 200% 100%;
+  animation: runr-shimmer 1.8s ease-in-out infinite;
+}
+
+@keyframes runr-sheet-in {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
+.runr-sheet-enter {
+  animation: runr-sheet-in 150ms ease-out;
+}
+
+@keyframes runr-check-draw {
+  from {
+    stroke-dashoffset: 24;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes runr-ring-expand {
+  0% {
+    transform: scale(1);
+    opacity: 0.7;
+  }
+  100% {
+    transform: scale(1.8);
+    opacity: 0;
+  }
+}
+
+.runr-stepper-check-draw {
+  stroke-dasharray: 24;
+  stroke-dashoffset: 0;
+  animation: runr-check-draw 400ms ease-out forwards;
+}
+
+.runr-stepper-ring-pulse {
+  animation: runr-ring-expand 600ms ease-out forwards;
+}
+
+@keyframes runr-welcome-fill {
+  from {
+    width: 0%;
+  }
+  to {
+    width: 100%;
+  }
+}
+
+.runr-welcome-bar {
+  width: 100%;
+  animation: runr-welcome-fill 2500ms ease-out forwards;
+}
+
+/* Smooth direction-aware route transitions (fill-mode: backwards avoids lingering transform over fixed bars) */
+.runr-page-stage {
+  min-height: 100dvh;
+  overflow-x: clip;
+}
+
+@keyframes runr-page-forward-in {
+  from {
+    opacity: 0;
+    transform: translate3d(18px, 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes runr-page-back-in {
+  from {
+    opacity: 0;
+    transform: translate3d(-14px, 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes runr-page-tab-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes runr-page-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes runr-pop-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 6px, 0) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+.runr-page-forward {
+  animation: runr-page-forward-in 240ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+.runr-page-back {
+  animation: runr-page-back-in 210ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+.runr-page-tab {
+  animation: runr-page-tab-in 200ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+.runr-page-fade {
+  animation: runr-page-fade-in 180ms ease-out backwards;
+}
+
+@keyframes runr-float {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -6px, 0);
+  }
+}
+
+.runr-float-slow {
+  animation: runr-float 5.5s ease-in-out infinite;
+}
+
+.runr-float-delayed {
+  animation: runr-float 6.2s ease-in-out 1.2s infinite;
+}
+
+.runr-pop-in {
+  animation: runr-pop-in 220ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .runr-skeleton-shimmer {
+    animation: none;
+    background-image: none;
+  }
+
+  .runr-sheet-enter,
+  .runr-stepper-check-draw,
+  .runr-stepper-ring-pulse,
+  .runr-welcome-bar,
+  .runr-page-forward,
+  .runr-page-back,
+  .runr-page-tab,
+  .runr-page-fade,
+  .runr-pop-in,
+  .runr-float-slow,
+  .runr-float-delayed {
+    animation: none;
+  }
+}

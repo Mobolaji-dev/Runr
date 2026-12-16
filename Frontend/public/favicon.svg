@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <rect width="64" height="64" rx="16" fill="#042312"/>
+  <!-- Speed motion lines -->
+  <path d="M10 25h8M7 33h10M11 41h7" stroke="#00E676" stroke-width="3.2" stroke-linecap="round"/>
+  <!-- 3D Isometric Package Box -->
+  <path d="M38 14L54 22.5V41.5L38 50L22 41.5V22.5L38 14Z" fill="#00C853"/>
+  <path d="M38 14L54 22.5L38 31L22 22.5L38 14Z" fill="#D7FBE6"/>
+  <path d="M38 31L54 22.5V41.5L38 50V31Z" fill="#00A344"/>
+  <!-- Parcel tape stripe -->
+  <path d="M30 18.25L46 26.75V33L42 35V28.75L26 20.25L30 18.25Z" fill="#042312" opacity="0.88"/>
+</svg>
