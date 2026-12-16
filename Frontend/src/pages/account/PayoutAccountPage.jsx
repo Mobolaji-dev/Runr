@@ -146,7 +146,7 @@ function PayoutAccountPage() {
                   setBankCode(event.target.value)
                   setSaveError('')
                 }}
-                className="h-11 w-full rounded-sm border border-line bg-bg px-3 text-[13.5px] font-medium text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-link"
+                className="h-12 w-full rounded-sm border border-line bg-bg px-3 text-[16px] font-medium text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-link lg:h-11 lg:text-[13.5px]"
               >
                 <option value="">Select your bank</option>
                 {banks.map((bank) => (
@@ -175,7 +175,7 @@ function PayoutAccountPage() {
                 value={accountNumber}
                 onChange={handleAccountChange}
                 placeholder="0123456789"
-                className={`font-numbers h-11 w-full rounded-sm border bg-bg px-3 text-[14px] font-bold tracking-[0.06em] text-ink placeholder:font-medium placeholder:tracking-normal placeholder:text-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-link ${
+                className={`font-numbers h-12 w-full rounded-sm border bg-bg px-3 text-[16px] font-bold tracking-[0.06em] text-ink placeholder:font-medium placeholder:tracking-normal placeholder:text-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-link lg:h-11 lg:text-[14px] ${
                   resolveError ? 'border-problem' : 'border-line'
                 }`}
               />
