@@ -4,16 +4,15 @@ import RequireAuth from './components/auth/RequireAuth.jsx'
 import SignupFlowProvider from './components/onboarding/SignupFlowProvider.jsx'
 import PageTransition from './components/ui/PageTransition.jsx'
 import ToastProvider from './components/ui/ToastProvider.jsx'
-import IntroPage from './pages/auth/IntroPage.jsx'
-import LoginPage from './pages/auth/LoginPage.jsx'
-import WelcomePage from './pages/auth/WelcomePage.jsx'
 import { ROUTES } from './routes.js'
 
+const IntroPage = lazy(() => import('./pages/auth/IntroPage.jsx'))
+const LoginPage = lazy(() => import('./pages/auth/LoginPage.jsx'))
+const WelcomePage = lazy(() => import('./pages/auth/WelcomePage.jsx'))
 const HomePage = lazy(() => import('./pages/dashboard/HomePage.jsx'))
 const BrowsePage = lazy(() => import('./pages/dashboard/BrowsePage.jsx'))
 const GuestMarketplacePreview = lazy(() => import('./pages/dashboard/GuestMarketplacePreview.jsx'))
 const ProfilePage = lazy(() => import('./pages/account/ProfilePage.jsx'))
-const PayoutAccountPage = lazy(() => import('./pages/account/PayoutAccountPage.jsx'))
 const MyErrandsPage = lazy(() => import('./pages/errands/MyErrandsPage.jsx'))
 const PostErrandPage = lazy(() => import('./pages/errands/PostErrandPage.jsx'))
 const ErrandDetailPage = lazy(() => import('./pages/errands/ErrandDetailPage.jsx'))
@@ -26,6 +25,8 @@ const RunnerAssignedPage = lazy(() => import('./pages/errands/RunnerAssignedPage
 const EscrowPaymentPage = lazy(() => import('./pages/errands/EscrowPaymentPage.jsx'))
 const ErrandTrackingPage = lazy(() => import('./pages/errands/ErrandTrackingPage.jsx'))
 const RunnerTrackingPage = lazy(() => import('./pages/errands/RunnerTrackingPage.jsx'))
+const PayoutAccountPage = lazy(() => import('./pages/account/PayoutAccountPage.jsx'))
+const PaymentReturnPage = lazy(() => import('./pages/PaymentReturnPage.jsx'))
 const SignupEmailPage = lazy(() => import('./pages/signup/SignupEmailPage.jsx'))
 const SignupPasswordPage = lazy(() => import('./pages/signup/SignupPasswordPage.jsx'))
 const SignupNamePage = lazy(() => import('./pages/signup/SignupNamePage.jsx'))
@@ -65,6 +66,7 @@ function App() {
               <Route path="/errands/:id/track" element={<ErrandTrackingPage />} />
               <Route path="/errands/:id/run" element={<RunnerTrackingPage />} />
               <Route path={ROUTES.PAYOUT_ACCOUNT} element={<PayoutAccountPage />} />
+              <Route path={ROUTES.PAYMENT_RETURN} element={<PaymentReturnPage />} />
               <Route path="/errands/:id/counteroffer" element={<CounterofferPage />} />
               <Route path="/errands/:id/confirm-counteroffer" element={<ConfirmCounterofferPage />} />
               <Route path="/errands/:id/counteroffer-sent" element={<CounterofferSentPage />} />

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { ArrowRight, Bell, ChevronRight, Landmark, Lock, MapPin, Star } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { getDashboardMock } from '../../api/mocks/dashboardMock.js'
@@ -12,6 +12,7 @@ import ErrorState from '../../components/ui/ErrorState.jsx'
 import Icon from '../../components/ui/Icon.jsx'
 import Skeleton from '../../components/ui/Skeleton.jsx'
 import VerifiedBadge from '../../components/ui/VerifiedBadge.jsx'
+import InstallPrompt from '../../components/pwa/InstallPrompt.jsx'
 import { errandDetailPath, ROUTES } from '../../routes.js'
 import { getCategoryLabel } from '../../utils/categoryLabels.js'
 import { formatDeadline } from '../../utils/formatDeadline.js'
@@ -74,22 +75,23 @@ function HomePage() {
     }
   }, [])
 
-  const loadDashboard = useCallback(async () => {
-    setIsLoading(true)
-    setHasError(false)
-    try {
-      const result = await getDashboardMock()
-      setData(result)
-    } catch {
-      setHasError(true)
-    } finally {
-      setIsLoading(false)
+  useEffect(() => {
+    let isCancelled = false
+    getDashboardMock()
+      .then((result) => {
+        if (!isCancelled) setData(result)
+      })
+      .catch(() => {
+        if (!isCancelled) setHasError(true)
+      })
+      .finally(() => {
+        if (!isCancelled) setIsLoading(false)
+      })
+
+    return () => {
+      isCancelled = true
     }
   }, [attempt])
-
-  useEffect(() => {
-    loadDashboard()
-  }, [loadDashboard])
 
   const storedUser = getStoredUser()
   const name = data?.user?.full_name || storedUser?.full_name || ''
@@ -125,8 +127,17 @@ function HomePage() {
           </Link>
         </header>
 
+        <InstallPrompt />
+
         {hasError ? (
-          <ErrorState kind="serverError" onAction={() => setAttempt((count) => count + 1)} />
+          <ErrorState
+            kind="serverError"
+            onAction={() => {
+              setIsLoading(true)
+              setHasError(false)
+              setAttempt((count) => count + 1)
+            }}
+          />
         ) : (
           <div className="space-y-6 lg:grid lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start lg:gap-7 lg:space-y-0">
             <div className="space-y-6 lg:order-2">

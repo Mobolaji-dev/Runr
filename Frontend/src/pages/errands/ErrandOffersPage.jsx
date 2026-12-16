@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { ArrowLeft, Check, X } from 'lucide-react'
 import { useNavigate, useParams } from 'react-router-dom'
 import AppLayout from '../../components/ui/AppLayout.jsx'
@@ -6,10 +6,11 @@ import Avatar from '../../components/ui/Avatar.jsx'
 import Button from '../../components/ui/Button.jsx'
 import CategoryIllustration from '../../components/ui/CategoryIllustration.jsx'
 import Icon from '../../components/ui/Icon.jsx'
-import { DEMO_OFFERS, findDemoErrand } from '../../data/demoErrands.js'
+import { fetchTask, fetchTaskOffers, declineTaskOffer, selectTaskOffer } from '../../api/tasksApi.js'
 import { ROUTES, runnerAssignedPath } from '../../routes.js'
 import { formatDeadline } from '../../utils/formatDeadline.js'
 import { formatNaira } from '../../utils/formatNaira.js'
+import { getErrorMessage } from '../../utils/getErrorMessage.js'
 
 /**
  * Runner offers screen matching Figma nodes 40:2335 ("Runr · Errand offers"),
@@ -18,23 +19,56 @@ import { formatNaira } from '../../utils/formatNaira.js'
 function ErrandOffersPage() {
   const { id } = useParams()
   const navigate = useNavigate()
-  const errand = findDemoErrand(id)
-  const [declined, setDeclined] = useState([])
-  const activeOffers = DEMO_OFFERS.filter((offer) => !declined.includes(offer.id))
-  const deadline = formatDeadline(errand.deadline).replace(/^Due /, '').replace(':00 ', ' ')
+  const [errand, setErrand] = useState(null)
+  const [offers, setOffers] = useState([])
+  const [isLoading, setIsLoading] = useState(true)
+  const [error, setError] = useState('')
+  const [busyOfferId, setBusyOfferId] = useState('')
+  const [notice, setNotice] = useState('')
+  const activeOffers = offers.filter((offer) => offer.status === 'PENDING')
 
-  function declineOffer(offer) {
-    setDeclined((current) => [...current, offer.id])
+  useEffect(() => {
+    const controller = new AbortController()
+    Promise.all([fetchTask(id, { signal: controller.signal }), fetchTaskOffers(id, { signal: controller.signal })])
+      .then(([task, response]) => {
+        setErrand(task)
+        setOffers(Array.isArray(response?.items) ? response.items : [])
+      })
+      .catch((requestError) => {
+        if (!controller.signal.aborted) setError(getErrorMessage(requestError))
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setIsLoading(false)
+      })
+    return () => controller.abort()
+  }, [id])
+
+  const deadline = errand ? formatDeadline(errand.deadline).replace(/^Due /, '').replace(':00 ', ' ') : ''
+
+  async function declineOffer(offer) {
+    if (busyOfferId) return
+    setBusyOfferId(offer.id)
+    try {
+      const updated = await declineTaskOffer(id, offer.id)
+      setOffers((current) => current.map((item) => item.id === offer.id ? updated : item))
+      setNotice(`${offer.runner?.full_name || 'Runner'}’s response declined. The errand remains open.`)
+    } catch (requestError) {
+      setError(getErrorMessage(requestError))
+    } finally {
+      setBusyOfferId('')
+    }
   }
 
-  function chooseOffer(offer) {
-    if (offer.kind === 'counteroffer') {
-      navigate(`/errands/${errand.id}/confirm-counteroffer`, {
-        state: { runner: offer.id, priceKobo: offer.price_kobo },
-      })
-      return
+  async function chooseOffer(offer) {
+    if (busyOfferId) return
+    setBusyOfferId(offer.id)
+    try {
+      await selectTaskOffer(id, offer.id)
+      navigate(runnerAssignedPath(id, offer.id), { replace: true })
+    } catch (requestError) {
+      setError(getErrorMessage(requestError))
+      setBusyOfferId('')
     }
-    navigate(runnerAssignedPath(errand.id, offer.id))
   }
 
   function handleGoBack() {
@@ -44,6 +78,10 @@ function ErrandOffersPage() {
     }
     navigate(ROUTES.MY_ERRANDS)
   }
+
+  if (isLoading) return <AppLayout hideNav className="px-6 pt-8"><p role="status" className="text-small text-muted">Loading runner responses…</p></AppLayout>
+  if (error && !errand) return <AppLayout hideNav className="px-6 pt-8"><p role="alert" className="rounded-md bg-problem-tint p-4 text-small text-ink">{error}</p></AppLayout>
+  if (!errand) return null
 
   return (
     <AppLayout hideNav className="px-6 pt-3 pb-10">
@@ -123,32 +161,32 @@ function ErrandOffersPage() {
                   <div className="flex items-center justify-between gap-3">
                     <div className="flex min-w-0 items-center gap-3">
                       <Avatar
-                        name={offer.name}
+                        name={offer.runner?.full_name}
                         size="md"
                         className="h-12 w-12"
-                        alt={`${offer.name}, verified runner`}
+                        alt={`${offer.runner?.full_name || 'Runner'}, runner response`}
                       />
                       <div className="min-w-0">
                         <h3 className="truncate text-[15px] leading-[20px] font-bold text-ink">
-                          {offer.name}
+                          {offer.runner?.full_name}
                         </h3>
                         <p className="mt-0.5 inline-flex items-center gap-1 text-[12px] leading-[16px] font-medium text-primary-link">
                           <Icon icon={Check} size={13} strokeWidth={2.4} />
-                          <span>Verified runner</span>
+                          <span>{offer.runner?.is_verified_student ? 'Verified student' : 'Campus runner'}</span>
                         </p>
                       </div>
                     </div>
 
                     <div className="shrink-0 text-right">
                       <p className="font-numbers text-[24px] leading-[28px] font-extrabold text-ink">
-                        {formatNaira(offer.price_kobo)}
+                        {formatNaira(offer.amount_kobo)}
                       </p>
                       <p
                         className={`mt-0.5 text-[11.5px] leading-[15px] font-bold ${
-                          offer.kind === 'counteroffer' ? 'text-muted' : 'text-primary-link'
+                          'text-primary-link'
                         }`}
                       >
-                        {offer.kind === 'counteroffer' ? 'Counteroffer' : 'Accepted listed price'}
+                        {offer.offer_type === 'ACCEPTANCE' ? 'Accepted listed price' : 'Runner offer'}
                       </p>
                     </div>
                   </div>
@@ -157,15 +195,17 @@ function ErrandOffersPage() {
                     <Button
                       variant="secondary"
                       onClick={() => declineOffer(offer)}
+                      disabled={Boolean(busyOfferId)}
                       className="h-[44px] min-h-[44px] rounded-[12px] border-line text-[14px]"
                     >
                       Decline
                     </Button>
                     <Button
                       onClick={() => chooseOffer(offer)}
+                      disabled={Boolean(busyOfferId)}
                       className="h-[44px] min-h-[44px] rounded-[12px] text-[14px]"
                     >
-                      Choose {offer.name}
+                      {busyOfferId === offer.id ? 'Saving…' : `Choose ${offer.runner?.full_name || 'runner'}`}
                     </Button>
                   </div>
                 </article>
@@ -174,10 +214,10 @@ function ErrandOffersPage() {
           ) : (
             <div className="rounded-[16px] bg-tint-green p-4">
               <h3 className="text-[15px] leading-[20px] font-bold text-ink">
-                Both offers declined
+                No pending responses
               </h3>
               <p className="mt-1.5 text-[13px] leading-[19px] font-medium text-muted">
-                The errand remains open for new runner offers.
+                Responses will appear here as runners accept the errand.
               </p>
               <Button
                 variant="secondary"
@@ -189,15 +229,15 @@ function ErrandOffersPage() {
             </div>
           )}
 
-          {declined.length === 1 && activeOffers.length > 0 && (
+          {notice && (
             <p
               role="status"
               className="rounded-[16px] bg-tint-green px-4 py-3.5 text-[13px] leading-[19px] font-medium text-muted"
             >
-              {DEMO_OFFERS.find((offer) => declined.includes(offer.id))?.name}’s offer declined. The
-              errand is still open. You can choose another runner or wait for more offers.
+              {notice}
             </p>
           )}
+          {error && <p role="alert" className="rounded-[16px] bg-problem-tint px-4 py-3.5 text-small text-ink">{error}</p>}
         </section>
       </div>
     </AppLayout>

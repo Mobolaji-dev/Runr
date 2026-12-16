@@ -33,7 +33,7 @@ function MoneyStrip({
       message = `${formatNaira(runnerReceivesKobo)} is held and will be released when the poster confirms.`
     }
   } else if (status === 'COMPLETED') {
-    if (payoutStatus === 'PENDING') {
+    if (payoutStatus === 'PENDING' || payoutStatus === 'PROCESSING') {
       icon = Clock
       toneClasses = 'bg-held-tint text-held'
       if (yourRole === 'POSTER') {
@@ -41,7 +41,7 @@ function MoneyStrip({
       } else if (yourRole === 'RUNNER') {
         message = `Sending ${formatNaira(runnerReceivesKobo)} to your account.`
       }
-    } else if (payoutStatus === 'SUCCESS') {
+    } else if (payoutStatus === 'SUCCESS' || payoutStatus === 'SUCCESSFUL') {
       icon = Check
       // Known design fix #1: --on-primary on --primary fill instead of white
       toneClasses = 'bg-primary text-on-primary'

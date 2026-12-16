@@ -1,10 +1,8 @@
 import { useCallback, useEffect, useState } from 'react'
 import {
-  AlertTriangle,
   ArrowLeft,
   ArrowRightLeft,
   Check,
-  Heart,
   Info,
   MapPin,
   MessageCircle,
@@ -16,8 +14,6 @@ import {
   confirmDeliveryAndRelease,
   fetchErrandTracking,
   markRunnerCompleted,
-  reportTrackingProblem,
-  sendRunnerTip,
 } from '../../api/escrowApi.js'
 import { getTaskRating, submitRunnerRating } from '../../api/reviewsApi.js'
 import AppLayout from '../../components/ui/AppLayout.jsx'
@@ -66,15 +62,10 @@ function ErrandTrackingPage() {
   const [isLoading, setIsLoading] = useState(true)
   const [isSimulatingRunner, setIsSimulatingRunner] = useState(false)
   const [isReleasing, setIsReleasing] = useState(false)
-  const [isReporting, setIsReporting] = useState(false)
   const [isReleaseSheetOpen, setReleaseSheetOpen] = useState(false)
-  const [isReportSheetOpen, setReportSheetOpen] = useState(false)
-  const [reportReason, setReportReason] = useState('')
   const [selectedStars, setSelectedStars] = useState(0)
   const [submittedStars, setSubmittedStars] = useState(() => getTaskRating(id))
   const [isSubmittingRating, setIsSubmittingRating] = useState(false)
-  const [selectedTipKobo, setSelectedTipKobo] = useState(50000)
-  const [isSendingTip, setIsSendingTip] = useState(false)
 
   const loadTracking = useCallback(async () => {
     try {
@@ -127,27 +118,13 @@ function ErrandTrackingPage() {
       const updated = await confirmDeliveryAndRelease({ taskId: task.id })
       setTask(updated)
       setReleaseSheetOpen(false)
-      showToast(`Released ${formatNaira(updated.runner_receives_kobo)} to ${updated.runner.first_name}.`)
+      if (updated.status === 'COMPLETED' && ['SUCCESSFUL', 'SUCCESS'].includes(updated.payout_status)) {
+        showToast(`Released ${formatNaira(updated.runner_receives_kobo)} to the runner.`)
+      } else {
+        showToast('Payout is processing. Runr will update this errand when Novac confirms it.')
+      }
     } finally {
       setIsReleasing(false)
-    }
-  }
-
-  async function handleReportSubmit(event) {
-    event.preventDefault()
-    if (isReporting || !task || !reportReason.trim()) return
-    setIsReporting(true)
-    try {
-      const updated = await reportTrackingProblem({
-        taskId: task.id,
-        reason: reportReason.trim(),
-      })
-      setTask(updated)
-      setReportSheetOpen(false)
-      setReportReason('')
-      showToast('Problem reported. Release paused.')
-    } finally {
-      setIsReporting(false)
     }
   }
 
@@ -164,22 +141,6 @@ function ErrandTrackingPage() {
       showToast(`Rated ${task.runner?.first_name || 'runner'} ${selectedStars} stars.`)
     } finally {
       setIsSubmittingRating(false)
-    }
-  }
-
-  async function handleSendTip() {
-    if (isSendingTip || !task || !(selectedTipKobo > 0)) return
-    setIsSendingTip(true)
-    try {
-      const result = await sendRunnerTip({
-        taskId: task.id,
-        runnerKey: task.runner?.key || runnerKey,
-        tipKobo: selectedTipKobo,
-      })
-      setTask(result.task)
-      showToast(`Tip of ${formatNaira(selectedTipKobo)} sent to ${task.runner?.first_name || 'runner'}.`)
-    } finally {
-      setIsSendingTip(false)
     }
   }
 
@@ -200,8 +161,7 @@ function ErrandTrackingPage() {
   const deadline = formatDeadline(task.deadline).replace(/^Due /, '').replace(':00 ', ' ')
   const phoneDigits = String(task.counterparty_phone || '').replace(/\D/g, '')
   const runnerConfirmed = Boolean(task.runner_confirmed_at || task.status === 'SUBMITTED' || task.status === 'COMPLETED')
-  const senderConfirmed = Boolean(task.sender_confirmed_at || task.status === 'COMPLETED')
-  const isCompleted = task.status === 'COMPLETED' && task.payout_status === 'SUCCESS'
+  const isCompleted = task.status === 'COMPLETED' && task.payout_status === 'SUCCESSFUL'
   const isDisputed = task.status === 'DISPUTED'
 
   let nextStepText = `${runnerName} is on the way to ${task.meeting_point}.`
@@ -405,72 +365,6 @@ function ErrandTrackingPage() {
         )}
 
         {/* Optional Post-Release Runner Tip Card (separate Novac Sandbox payment/webhook) */}
-        {isCompleted && (
-          <section
-            aria-labelledby="tip-runner-heading"
-            className="rounded-[19px] border border-line bg-surface p-4"
-          >
-            <div className="flex items-start justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[10px] bg-primary-tint text-primary-link">
-                  <Icon icon={Heart} size={16} strokeWidth={2.2} />
-                </span>
-                <div>
-                  <h2 id="tip-runner-heading" className="text-[15px] leading-[20px] font-bold text-ink">
-                    {task.tip_kobo ? `Tip sent to ${runnerName}` : `Tip ${runnerName} (optional)`}
-                  </h2>
-                  <p className="text-[12px] leading-[16px] font-medium text-muted">
-                    {task.tip_kobo
-                      ? `Novac Sandbox ref: ${task.tip_reference}`
-                      : '100% goes to the runner via a separate Novac payment.'}
-                  </p>
-                </div>
-              </div>
-            </div>
-
-            {task.tip_kobo ? (
-              <div className="mt-3 flex items-center justify-between rounded-[12px] bg-tint-green px-3.5 py-2.5 text-[13px]">
-                <span className="font-bold text-on-primary-surface">✓ Tip confirmed</span>
-                <span className="font-numbers font-extrabold text-primary-link">
-                  {formatNaira(task.tip_kobo)}
-                </span>
-              </div>
-            ) : (
-              <div className="mt-3.5 space-y-3">
-                <div className="grid grid-cols-3 gap-2" role="group" aria-label="Choose tip amount">
-                  {[20000, 50000, 100000].map((amount) => {
-                    const isSelected = selectedTipKobo === amount
-                    return (
-                      <button
-                        key={amount}
-                        type="button"
-                        aria-pressed={isSelected}
-                        onClick={() => setSelectedTipKobo(amount)}
-                        className={`font-numbers h-11 rounded-[12px] border text-[14px] font-bold transition-colors focus-visible:outline-2 focus-visible:outline-primary-link ${
-                          isSelected
-                            ? 'border-primary bg-primary-tint text-on-primary-surface'
-                            : 'border-line bg-bg text-ink hover:border-primary-link'
-                        }`}
-                      >
-                        {formatNaira(amount)}
-                      </button>
-                    )
-                  })}
-                </div>
-                <Button
-                  type="button"
-                  variant="secondary"
-                  isLoading={isSendingTip}
-                  onClick={handleSendTip}
-                  className="h-[44px] min-h-[44px] rounded-[12px] text-[14px]"
-                >
-                  Send {formatNaira(selectedTipKobo)} tip (Sandbox)
-                </Button>
-              </div>
-            )}
-          </section>
-        )}
-
         {/* Lightweight NB note for two-party escrow release (no heavy card) */}
         <div className="space-y-2 px-1">
           <p className="flex items-start gap-2 text-[12.5px] leading-[18px] font-medium text-muted">
@@ -563,16 +457,6 @@ function ErrandTrackingPage() {
           )}
         </section>
 
-        {!isCompleted && !isDisputed && (
-          <Button
-            type="button"
-            variant="destructive"
-            onClick={() => setReportSheetOpen(true)}
-            className="h-[46px] min-h-[46px] rounded-[12px] text-[14px]"
-          >
-            Report a problem
-          </Button>
-        )}
       </div>
 
       {/* Pinned Bottom Action Bar */}
@@ -634,42 +518,6 @@ function ErrandTrackingPage() {
         </div>
       </BottomSheet>
 
-      {/* Report Problem Bottom Sheet */}
-      <BottomSheet
-        isOpen={isReportSheetOpen}
-        onClose={() => setReportSheetOpen(false)}
-        title="Report a problem"
-      >
-        <form onSubmit={handleReportSubmit} className="space-y-4">
-          <div className="flex items-start gap-2.5 rounded-[12px] bg-problem-tint px-3.5 py-2.5 text-caption font-medium text-ink">
-            <Icon icon={AlertTriangle} size={16} className="mt-0.5 shrink-0 text-problem" />
-            <span>Payment release will be paused immediately while our team reviews.</span>
-          </div>
-          <div>
-            <label htmlFor="report-reason" className="mb-1.5 block text-[13px] font-bold text-ink">
-              What happened?
-            </label>
-            <textarea
-              id="report-reason"
-              rows={3}
-              required
-              value={reportReason}
-              onChange={(event) => setReportReason(event.target.value)}
-              placeholder="Describe the issue with the parcel or delivery..."
-              className="w-full rounded-sm border border-line bg-surface px-3 py-2.5 text-small text-ink placeholder:text-muted focus-visible:outline-2 focus-visible:outline-primary-link"
-            />
-          </div>
-          <Button
-            type="submit"
-            variant="destructive"
-            isLoading={isReporting}
-            disabled={!reportReason.trim()}
-            className="h-[50px] rounded-[13px]"
-          >
-            Pause escrow & submit report
-          </Button>
-        </form>
-      </BottomSheet>
     </AppLayout>
   )
 }

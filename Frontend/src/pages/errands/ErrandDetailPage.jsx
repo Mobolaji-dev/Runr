@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
-import { ArrowLeft, Landmark, Star } from 'lucide-react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
-import { hasSavedPayoutAccount } from '../../api/payoutApi.js'
+import { ArrowLeft, Star } from 'lucide-react'
+import { useLocation, useNavigate, useParams } from 'react-router-dom'
+import { fetchTask, acceptTask } from '../../api/tasksApi.js'
+import { startTaskCheckout } from '../../api/paymentsApi.js'
 import { getSenderRating } from '../../api/reviewsApi.js'
 import AppLayout from '../../components/ui/AppLayout.jsx'
 import Avatar from '../../components/ui/Avatar.jsx'
@@ -9,21 +10,29 @@ import Button from '../../components/ui/Button.jsx'
 import CategoryIllustration from '../../components/ui/CategoryIllustration.jsx'
 import Icon from '../../components/ui/Icon.jsx'
 import VerifiedBadge from '../../components/ui/VerifiedBadge.jsx'
-import { findDemoErrand } from '../../data/demoErrands.js'
-import { ROUTES, counterofferPath, errandOffersPath } from '../../routes.js'
+import { ROUTES, errandOffersPath } from '../../routes.js'
 import { formatDeadline } from '../../utils/formatDeadline.js'
 import { formatNaira } from '../../utils/formatNaira.js'
 import { getCategoryLabel } from '../../utils/categoryLabels.js'
 import { hasToken } from '../../utils/authToken.js'
+import { useToast } from '../../hooks/useToast.js'
+import { getErrorMessage } from '../../utils/getErrorMessage.js'
 
 /**
  * Errand detail screen matching Figma node 40:2098 ("Collect a parcel · Runner details").
  */
 function ErrandDetailPage() {
   const { id } = useParams()
+  const location = useLocation()
   const navigate = useNavigate()
-  const errand = findDemoErrand(id)
   const isSignedIn = hasToken()
+  const { showToast } = useToast()
+  const publicTask = location.state?.task
+  const [errand, setErrand] = useState(() => !isSignedIn && publicTask?.id === id ? publicTask : null)
+  const [isLoading, setIsLoading] = useState(() => isSignedIn)
+  const [loadError, setLoadError] = useState(() => !isSignedIn && publicTask?.id !== id ? 'Log in to view full errand details.' : '')
+  const [isAccepting, setIsAccepting] = useState(false)
+  const [isStartingCheckout, setIsStartingCheckout] = useState(false)
   const [mode, setMode] = useState(() => {
     try {
       return window.localStorage.getItem('runr_preview_mode') || 'REQUESTING'
@@ -31,7 +40,22 @@ function ErrandDetailPage() {
       return 'REQUESTING'
     }
   })
-  const [hasPayout, setHasPayout] = useState(() => hasSavedPayoutAccount())
+
+  useEffect(() => {
+    if (!isSignedIn) {
+      return undefined
+    }
+    const controller = new AbortController()
+    fetchTask(id, { signal: controller.signal })
+      .then(setErrand)
+      .catch((error) => {
+        if (!controller.signal.aborted) setLoadError(getErrorMessage(error))
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setIsLoading(false)
+      })
+    return () => controller.abort()
+  }, [id, isSignedIn, location.state])
 
   useEffect(() => {
     function syncMode() {
@@ -41,32 +65,46 @@ function ErrandDetailPage() {
         setMode('REQUESTING')
       }
     }
-    function syncPayout() {
-      setHasPayout(hasSavedPayoutAccount())
-    }
     window.addEventListener('runr-mode-change', syncMode)
     window.addEventListener('storage', syncMode)
-    window.addEventListener('runr-payout-change', syncPayout)
     return () => {
       window.removeEventListener('runr-mode-change', syncMode)
       window.removeEventListener('storage', syncMode)
-      window.removeEventListener('runr-payout-change', syncPayout)
     }
   }, [])
 
-  function handleRunnerAction(targetPath) {
-    if (!hasSavedPayoutAccount()) {
-      navigate(ROUTES.PAYOUT_ACCOUNT, {
-        state: {
-          returnTo: targetPath,
-          reason:
-            'Add your payout account before accepting or negotiating an errand so we know where to send your earnings.',
-        },
-      })
-      return
+  async function handleAcceptErrand() {
+    if (isAccepting) return
+    setIsAccepting(true)
+    try {
+      await acceptTask(id)
+      showToast('Response sent. The requester will choose a runner.')
+      navigate(`/errands/${id}/accepted`, { replace: true })
+    } catch (error) {
+      showToast(getErrorMessage(error))
+    } finally {
+      setIsAccepting(false)
     }
-    navigate(targetPath)
   }
+
+  async function handleStartCheckout() {
+    if (isStartingCheckout) return
+    setIsStartingCheckout(true)
+    try {
+      const checkout = await startTaskCheckout(id)
+      window.sessionStorage.setItem('runr_pending_payment', JSON.stringify({
+        taskId: id,
+        transactionReference: checkout.transaction_reference,
+      }))
+      window.location.assign(checkout.checkout_url)
+    } catch (error) {
+      showToast(getErrorMessage(error))
+      setIsStartingCheckout(false)
+    }
+  }
+
+  if (isLoading) return <AppLayout hideNav className="px-6 pt-8"><p role="status" className="text-small text-muted">Loading errand…</p></AppLayout>
+  if (loadError || !errand) return <AppLayout hideNav className="px-6 pt-8"><div className="space-y-4"><p role="alert" className="rounded-md bg-problem-tint p-4 text-small text-ink">{loadError || 'This errand could not be found.'}</p><Button to={ROUTES.LOGIN}>Log in</Button></div></AppLayout>
 
   const isRunning = mode === 'RUNNING'
   const deadline = formatDeadline(errand.deadline).replace(/^Due /, '').replace(':00 ', ' ')
@@ -150,22 +188,22 @@ function ErrandDetailPage() {
             <dt className="font-medium text-muted">Pickup</dt>
             <dd className="text-right font-bold text-ink">{errand.meeting_point}</dd>
           </div>
-          <div className="flex justify-between gap-4">
+          {errand.dropoff_point && <div className="flex justify-between gap-4">
             <dt className="font-medium text-muted">Drop-off</dt>
             <dd className="text-right font-bold text-ink">{errand.dropoff_point}</dd>
-          </div>
+          </div>}
           <div className="flex justify-between gap-4">
             <dt className="font-medium text-muted">Deadline</dt>
             <dd className="text-right font-bold text-ink">{deadline}</dd>
           </div>
         </dl>
 
-        <section className="rounded-[18px] border border-line bg-surface px-4 py-3.5">
+        {errand.description && <section className="rounded-[18px] border border-line bg-surface px-4 py-3.5">
           <h2 className="text-[15px] leading-[20px] font-bold text-ink">Instructions</h2>
           <p className="mt-2 text-[14px] leading-[20px] font-medium text-muted">
             {errand.description}
           </p>
-        </section>
+        </section>}
 
         <p className="rounded-[16px] bg-tint-green px-4 py-3.5 text-[13px] leading-[19px] font-medium text-muted">
           {isRunning
@@ -173,28 +211,7 @@ function ErrandDetailPage() {
             : 'Runner payment stays held until you confirm the errand is done.'}
         </p>
 
-        {isSignedIn && isRunning && !hasPayout && (
-          <Link
-            to={ROUTES.PAYOUT_ACCOUNT}
-            state={{
-              returnTo: `/errands/${errand.id}`,
-              reason:
-                'Add your payout account before accepting or negotiating an errand so we know where to send your earnings.',
-            }}
-            className="flex items-start gap-3 rounded-[16px] border border-held/20 bg-held-tint px-4 py-3.5 text-[13px] leading-[19px] text-held transition-colors hover:border-held/40 focus-visible:outline-2 focus-visible:outline-held"
-          >
-            <Icon icon={Landmark} size={18} className="mt-0.5 shrink-0 text-held" />
-            <span className="min-w-0 flex-1">
-              <strong className="block font-bold">Payout account required</strong>
-              <span className="mt-0.5 block font-medium">
-                Add your bank details first so you can accept errands and receive your payout.{' '}
-                <span className="underline">Set up now</span>
-              </span>
-            </span>
-          </Link>
-        )}
-
-        {isSignedIn && !isRunning ? (
+        {isSignedIn && errand.your_role === 'POSTER' && errand.status === 'OPEN' ? (
           <Button
             variant="secondary"
             to={errandOffersPath(errand.id)}
@@ -204,37 +221,34 @@ function ErrandDetailPage() {
           </Button>
         ) : null}
 
+        {isSignedIn && errand.your_role === 'POSTER' && errand.status === 'PENDING_PAYMENT' && (
+          <Button onClick={handleStartCheckout} isLoading={isStartingCheckout} className="h-[50px] rounded-[13px] text-[15px]">
+            Continue to payment
+          </Button>
+        )}
+
         {!isSignedIn && (
           <div className="space-y-2 pt-2">
             <Button to={ROUTES.LOGIN} className="h-[50px] rounded-[13px] text-[15px]">
               Log in to respond
             </Button>
             <p className="text-center text-caption text-muted">
-              This is a local design preview. No errand action is submitted.
+              Log in to respond to this errand.
             </p>
           </div>
         )}
       </div>
 
-      {isSignedIn && isRunning && (
+        {isSignedIn && isRunning && errand.status === 'OPEN' && errand.your_role !== 'POSTER' && (
         <div className="fixed inset-x-0 bottom-0 z-20 bg-bg/95 px-6 pt-2 pb-[calc(16px+env(safe-area-inset-bottom))] backdrop-blur-xs lg:static lg:mt-5 lg:bg-transparent lg:px-0 lg:pt-0 lg:pb-0 lg:backdrop-blur-none">
           <div className="mx-auto max-w-app space-y-2 lg:grid lg:max-w-none lg:grid-cols-2 lg:gap-3 lg:space-y-0">
             <Button
               type="button"
-              onClick={() => handleRunnerAction(`/errands/${errand.id}/accepted`)}
+              onClick={handleAcceptErrand}
+              isLoading={isAccepting}
               className="h-[50px] rounded-[13px] text-[15px]"
             >
-              {hasPayout
-                ? `Accept ${formatNaira(errand.price_kobo)}`
-                : `Add payout account to accept ${formatNaira(errand.price_kobo)}`}
-            </Button>
-            <Button
-              type="button"
-              variant="secondary"
-              onClick={() => handleRunnerAction(counterofferPath(errand.id))}
-              className="h-[50px] rounded-[13px] border-line text-[15px]"
-            >
-              Negotiate
+              Accept at {formatNaira(errand.price_kobo)}
             </Button>
           </div>
         </div>

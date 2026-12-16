@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { ArrowLeft, Star } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { getSenderRating } from '../../api/reviewsApi.js'
-import { DEMO_ERRANDS } from '../../data/demoErrands.js'
+import { fetchTasks } from '../../api/tasksApi.js'
 import AppLayout from '../../components/ui/AppLayout.jsx'
 import Avatar from '../../components/ui/Avatar.jsx'
 import CategoryIllustration from '../../components/ui/CategoryIllustration.jsx'
@@ -13,6 +13,7 @@ import { getCategoryLabel } from '../../utils/categoryLabels.js'
 import { formatDeadline } from '../../utils/formatDeadline.js'
 import { formatNaira } from '../../utils/formatNaira.js'
 import { hasToken } from '../../utils/authToken.js'
+import { getErrorMessage } from '../../utils/getErrorMessage.js'
 
 /**
  * Full marketplace browse list matching Figma nodes 40:1842 ("All campus errands")
@@ -21,6 +22,9 @@ import { hasToken } from '../../utils/authToken.js'
 function BrowsePage() {
   const isAuthenticated = hasToken()
   const [selectedId, setSelectedId] = useState('')
+  const [errands, setErrands] = useState([])
+  const [isLoadingErrands, setIsLoadingErrands] = useState(true)
+  const [loadError, setLoadError] = useState('')
   const [mode, setMode] = useState(() => {
     try {
       return window.localStorage.getItem('runr_preview_mode') || 'REQUESTING'
@@ -29,6 +33,21 @@ function BrowsePage() {
     }
   })
   const [, setRatingTick] = useState(0)
+
+  useEffect(() => {
+    const controller = new AbortController()
+    fetchTasks({ signal: controller.signal })
+      .then((response) => setErrands(Array.isArray(response?.items) ? response.items : []))
+      .catch((error) => {
+        if (!controller.signal.aborted) {
+          setLoadError(getErrorMessage(error))
+        }
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setIsLoadingErrands(false)
+      })
+    return () => controller.abort()
+  }, [])
 
   useEffect(() => {
     function syncMode() {
@@ -52,7 +71,6 @@ function BrowsePage() {
   }, [])
 
   const isRunning = isAuthenticated && mode === 'RUNNING'
-  const errands = DEMO_ERRANDS
   const backTo = isAuthenticated ? ROUTES.HOME : ROUTES.GUEST_PREVIEW
   const subtitle = isRunning
     ? 'Compare pay and deadlines before responding to an errand.'
@@ -93,7 +111,11 @@ function BrowsePage() {
             </span>
           </div>
 
-          {errands.length ? (
+          {isLoadingErrands ? (
+            <p role="status" className="rounded-[15px] bg-surface p-4 text-small text-muted">Loading open errands…</p>
+          ) : loadError ? (
+            <p role="alert" className="rounded-[15px] bg-problem-tint p-4 text-small text-ink">{loadError}</p>
+          ) : errands.length ? (
             <ul className="grid grid-cols-1 gap-2.5 md:grid-cols-2 xl:grid-cols-3 lg:gap-3.5">
               {errands.map((errand) => {
                 const isSelected =
@@ -108,6 +130,7 @@ function BrowsePage() {
                   <li key={errand.id}>
                     <Link
                       to={`/errands/${errand.id}`}
+                      state={{ task: errand }}
                       onClick={() => setSelectedId(errand.id)}
                       aria-current={isSelected ? 'true' : undefined}
                       className={`block rounded-[15px] border bg-surface px-[11px] py-[10px] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${
