@@ -22,8 +22,9 @@ async def test_checkout_uses_ngn_amount_and_returns_provider_redirect() -> None:
 
     client = NovacClient(
         base_url="https://api.novacpayment.com/api/v1/",
-        api_key="test-secret",
+        api_key="test-public",
         transport=httpx.MockTransport(respond),
+        authorization_scheme="",
     )
     checkout_url = await client.initiate_checkout(
         reference="RUNR12345678901234567890123456789012",
@@ -38,7 +39,7 @@ async def test_checkout_uses_ngn_amount_and_returns_provider_redirect() -> None:
     payload = captured["payload"]
     assert checkout_url == "https://pay.example/checkout"
     assert captured["url"] == "https://api.novacpayment.com/api/v1/initiate"
-    assert captured["auth"] == "Bearer test-secret"
+    assert captured["auth"] == "test-public"
     assert payload["transactionReference"].startswith("RUNR")
     assert payload["amount"] == float(Decimal("200"))
     assert payload["currency"] == "NGN"
@@ -75,9 +76,11 @@ async def test_verify_transaction_uses_checkout_verify_path() -> None:
 @pytest.mark.asyncio
 async def test_payout_and_bank_calls_accept_novac_documented_response_envelopes() -> None:
     seen: list[str] = []
+    authorization_headers: list[str | None] = []
 
     def respond(request: httpx.Request) -> httpx.Response:
         seen.append(request.url.path)
+        authorization_headers.append(request.headers.get("Authorization"))
         if request.url.path.endswith("/banks/NG"):
             return httpx.Response(200, json={"success": True, "data": [{"bank_code": "044", "bank_name": "Access Bank"}]})
         if request.url.path.endswith("/account/verify"):
@@ -115,6 +118,7 @@ async def test_payout_and_bank_calls_accept_novac_documented_response_envelopes(
     assert transfer["data"]["reference"] == "RNP0123456789abcdef0123456789abcdef"
     assert verified["data"]["status"] == "successful"
     assert seen == ["/api/v1/banks/NG", "/api/v1/banks/account/verify", "/api/v1/transfers", "/api/v1/transfers/RNP0123456789abcdef0123456789abcdef"]
+    assert authorization_headers == ["Bearer test-secret"] * 4
 
 
 @pytest.mark.asyncio

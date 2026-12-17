@@ -45,7 +45,11 @@ def get_novac_client() -> NovacClient:
 
 def get_novac_checkout_client() -> NovacClient:
     settings = get_settings()
-    return NovacClient(base_url=settings.novac_base_url, api_key=settings.novac_public_key)
+    return NovacClient(
+        base_url=settings.novac_base_url,
+        api_key=settings.novac_public_key,
+        authorization_scheme="",
+    )
 
 
 _BANKS_CACHE_TTL_SECONDS = 1800

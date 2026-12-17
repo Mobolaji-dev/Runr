@@ -18,10 +18,18 @@ class NovacRejected(NovacError):
 
 
 class NovacClient:
-    def __init__(self, *, base_url: str, api_key: str, transport: httpx.AsyncBaseTransport | None = None) -> None:
+    def __init__(
+        self,
+        *,
+        base_url: str,
+        api_key: str,
+        transport: httpx.AsyncBaseTransport | None = None,
+        authorization_scheme: str = "Bearer",
+    ) -> None:
         self.base_url = base_url.rstrip("/")
         self.api_key = api_key
         self.transport = transport
+        self.authorization_scheme = authorization_scheme
 
     async def _request(self, method: str, path: str, *, json: dict[str, Any] | None = None) -> dict[str, Any]:
         if not self.api_key:
@@ -31,7 +39,10 @@ class NovacClient:
                 base_url=self.base_url,
                 timeout=20,
                 transport=self.transport,
-                headers={"Authorization": f"Bearer {self.api_key}", "Accept": "application/json"},
+                headers={
+                    "Authorization": f"{self.authorization_scheme} {self.api_key}".strip(),
+                    "Accept": "application/json",
+                },
             ) as client:
                 response = await client.request(method, path, json=json)
                 if 400 <= response.status_code < 500:
